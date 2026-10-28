@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 
 import strawberry
@@ -31,14 +31,16 @@ class Transaction:
 
     @classmethod
     def from_model(cls, model) -> "Transaction":
+        # Las fechas se guardan en UTC sin zona; se devuelven marcadas como UTC.
+        utc = lambda value: value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value
         return cls(
             id=strawberry.ID(model.id),
             account_id=strawberry.ID(model.account_id),
             concept_id=strawberry.ID(model.concept_id),
             transaction_type=model.transaction_type,
             amount=model.amount,
-            transaction_date=model.transaction_date,
-            captured_at=model.captured_at,
+            transaction_date=utc(model.transaction_date),
+            captured_at=utc(model.captured_at),
             captured_by=strawberry.ID(model.captured_by),
             short_description=model.short_description,
             long_description=model.long_description,

@@ -1,9 +1,12 @@
+from datetime import date
+
 import strawberry
 from strawberry.types import Info
 
 from app.graphql_api.auth import leer_actor
 
 from app.schemas.account import Account, AccountConcept, AccountType, Concept, ConceptType
+from app.schemas.balance import AccountBalance, GeneralBalance
 from app.schemas.company import Company
 from app.schemas.role import (
     Permission,
@@ -17,6 +20,7 @@ from app.schemas.transaction import Transaction, TransactionType
 from app.schemas.user import CompanyUser
 from app.services import (
     account_service,
+    balance_service,
     company_service,
     concept_service,
     role_service,
@@ -143,3 +147,26 @@ class Query:
             permission_ids=input.permission_ids,
         )
         return RolePermissionPlan.from_plan(plan)
+
+    @strawberry.field
+    def account_balance(
+        self, info: Info, account_id: strawberry.ID, from_date: date, to_date: date
+    ) -> AccountBalance:
+        result = balance_service.account_balance(
+            info.context.db,
+            actor_company_user_id=leer_actor(info),
+            account_id=account_id,
+            from_date=from_date,
+            to_date=to_date,
+        )
+        return AccountBalance.from_result(result)
+
+    @strawberry.field
+    def general_balance(self, info: Info, from_date: date, to_date: date) -> GeneralBalance:
+        result = balance_service.general_balance(
+            info.context.db,
+            actor_company_user_id=leer_actor(info),
+            from_date=from_date,
+            to_date=to_date,
+        )
+        return GeneralBalance.from_result(result)

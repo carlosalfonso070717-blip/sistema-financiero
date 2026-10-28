@@ -134,3 +134,122 @@ mutation RegistrarMovimiento($accountId: ID!, $conceptId: ID!, $amount: Decimal!
     }
   }
 }
+
+# ---------------------------------------------------------------------------
+# Unidad II · Actividad 7 · Balances
+# Las variables están en variables/balances/ y las genera
+#   python scripts/preparar_balances.py --password CLAVE
+# Todas requieren el token en Headers: { "Authorization": "Bearer TOKEN" }
+# ---------------------------------------------------------------------------
+
+# B01, B02, B04, B05, B06, B07, B08, B12, B15
+# variables/balances/cuenta_banco.json, cuenta_caja.json, cuenta_ahorro.json,
+# b02_banco_dia_28.json, b04_limites.json, b05_fechas.json, b06_centavos.json,
+# b07_anulable.json, b08_cuenta.json, b12_cuenta_ajena.json, b15_egreso.json
+query BalanceDeUnaCuenta($accountId: ID!, $from: Date!, $to: Date!) {
+  accountBalance(accountId: $accountId, fromDate: $from, toDate: $to) {
+    accountId
+    accountName
+    isActive
+    openingBalance
+    totalIncome
+    totalExpense
+    profit
+    closingBalance
+    isInRed
+  }
+}
+
+# B01, B03, B08, B09, B10, B12, B15 · variables/balances/periodo.json
+# (B10: b10_fechas_invertidas.json y b10_fecha_inexistente.json)
+query BalanceDeLaEmpresa($from: Date!, $to: Date!) {
+  generalBalance(fromDate: $from, toDate: $to) {
+    companyId
+    currency
+    fromDate
+    toDate
+    openingBalance
+    totalIncome
+    totalExpense
+    profit
+    closingBalance
+    isInRed
+    accountsInRed
+    accounts {
+      accountId
+      accountName
+      isActive
+      openingBalance
+      totalIncome
+      totalExpense
+      profit
+      closingBalance
+      isInRed
+    }
+  }
+}
+
+# B05, B13, B15 · variables/balances/b05_registrar.json, b13_registrar.json, b15_registrar.json
+mutation RegistrarMovimientoConFecha(
+  $accountId: ID!
+  $conceptId: ID!
+  $type: TransactionType!
+  $amount: Decimal!
+  $date: DateTime
+  $description: String
+) {
+  createTransaction(
+    input: {
+      accountId: $accountId
+      conceptId: $conceptId
+      transactionType: $type
+      amount: $amount
+      transactionDate: $date
+      shortDescription: $description
+    }
+  ) {
+    id
+    amount
+    transactionType
+    transactionDate
+    capturedAt
+  }
+}
+
+# B07 · variables/balances/b07_anular.json
+mutation AnularMovimiento($id: ID!) {
+  deleteTransaction(id: $id) {
+    id
+    amount
+    isActive
+  }
+}
+
+# B09 · variables/balances/b09_concepto.json
+mutation AsignarOtroConcepto($accountId: ID!, $conceptId: ID!) {
+  assignConceptToAccount(input: { accountId: $accountId, conceptId: $conceptId }) {
+    id
+    isActive
+    concept {
+      name
+    }
+  }
+}
+
+# B14 (con el token de Ana de la empresa A) · variables/balances/b14_permiso.json
+mutation RetirarLecturaDeMovimientos($roleId: ID!, $permissionId: ID!) {
+  removePermissionFromRole(roleId: $roleId, permissionId: $permissionId)
+}
+
+# B14 · restaurar el permiso al terminar · variables/balances/b14_permiso.json
+mutation RestaurarLecturaDeMovimientos($roleId: ID!, $permissionId: ID!) {
+  assignPermissionToRole(input: { roleId: $roleId, permissionId: $permissionId }) {
+    isActive
+    role {
+      code
+    }
+    permission {
+      code
+    }
+  }
+}

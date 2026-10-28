@@ -511,6 +511,65 @@ Para probar un token vencido, genera uno ya caducado en la máquina del servidor
 python -c "from app.core.security import crear_token; print(crear_token('ID_MEMBRESIA', 'ID_EMPRESA', minutos=-1))"
 ```
 
+## Unidad II · Actividad 7: balances por cuenta y balance general
+
+### Integrantes
+
+Carlos Alfonso, Euruviel Márquez, Michelle Cámara y Gael Magaña.
+
+### Qué se agregó
+
+- **`app/services/balance_service.py`:** calcula los balances. Hace una sola consulta agregada (`SUM` con `CASE`) que parte de las cuentas con un `LEFT JOIN` a los movimientos activos, agrupa por cuenta y ordena por id. El balance general suma el mismo detalle; no hace una consulta por cada cuenta.
+- **Consultas `accountBalance(accountId, fromDate, toDate)` y `generalBalance(fromDate, toDate)`:** con los tipos `AccountBalance` y `GeneralBalance`. Exigen el token y los permisos `accounts.read` y `transactions.read`, y toman la empresa de la sesión. No reciben `companyId`.
+- **`createTransaction`:** acepta `transactionDate` (DateTime con zona), lo convierte a UTC y lo guarda. Si se omite, usa el instante actual. `capturedAt` siempre lo asigna el servidor.
+- **Montos:** deben ser positivos, finitos y con máximo 2 decimales. Se rechaza la precisión extra en lugar de redondearla.
+
+**Reglas del cálculo**, todas con `Decimal` y dos decimales:
+- El saldo inicial son los movimientos con `transaction_date` antes de `fromDate 00:00 UTC`.
+- El período va de `fromDate 00:00` (incluido) a `toDate + 1 día 00:00` (excluido).
+- `profit = ingresos − egresos` y `saldo final = saldo inicial + profit`.
+- `isInRed = saldo final < 0`.
+- Solo cuentan los movimientos activos. Las cuentas desactivadas siguen apareciendo con `isActive: false`.
+- Todo está en MXN. Las fechas se guardan en UTC sin zona y se devuelven marcadas como UTC.
+
+No hay tabla ni columna de balances: consultar no escribe nada. No se agregaron columnas ni índices, así que no hay migración.
+
+### Preparar los datos de prueba
+
+Con el `.env` de la actividad 6 configurado:
+
+```bash
+python scripts/preparar_balances.py --password UNA_CLAVE_DE_LABORATORIO
+```
+
+El script crea, una sola vez, cinco empresas de prueba (A de referencia, B, Sin Cuentas, Pruebas y Rojos) con sus usuarios, cuentas, conceptos y movimientos. Después escribe en `variables/balances/` los JSON con los id reales. Si se vuelve a correr, no duplica nada. La contraseña no se guarda en ningún archivo.
+
+La preparación y restauración de B07 y B08, y las consultas de verificación, están en `comprobaciones_balances.sql`.
+
+### Consultar en GraphiQL
+
+1. Haz `login` con el usuario de la empresa del caso (por ejemplo `admin@balances-a.com`) y pon el token en Headers.
+2. Pega `operaciones.graphql` y ejecuta `BalanceDeUnaCuenta` o `BalanceDeLaEmpresa` con el JSON correspondiente de `variables/balances/`.
+
+| Operación | Variables | Casos |
+| --- | --- | --- |
+| `BalanceDeUnaCuenta` | `cuenta_banco.json`, `cuenta_caja.json`, `cuenta_ahorro.json`, `b02_banco_dia_28.json`, `b04_limites.json`, `b05_fechas.json`, `b06_centavos.json`, `b07_anulable.json`, `b08_cuenta.json`, `b12_cuenta_ajena.json`, `b15_egreso.json` | B01, B02, B04 a B08, B12, B15 |
+| `BalanceDeLaEmpresa` | `periodo.json`, `b10_fechas_invertidas.json`, `b10_fecha_inexistente.json` | B01, B03, B08 a B15 |
+| `RegistrarMovimientoConFecha` | `b05_registrar.json`, `b13_registrar.json`, `b15_registrar.json` | B05, B13, B15 |
+| `AnularMovimiento` | `b07_anular.json` | B07 |
+| `AsignarOtroConcepto` | `b09_concepto.json` | B09 |
+| `RetirarLecturaDeMovimientos` y `RestaurarLecturaDeMovimientos` | `b14_permiso.json` | B14 |
+
+### Pruebas automatizadas
+
+```bash
+python -m unittest discover -s tests -t . -v
+```
+
+`tests/test_balances.py` prueba B01, B02, B04, B06 y B12 contra una base temporal (no toca `financial.db`), con los resultados esperados escritos a mano. `tests/test_e07_rollback.py` es la prueba de la actividad 5.
+
+Las evidencias de B01 a B15 están en `actividad7/evidencias.md`. La explicación de saldo inicial, profit, saldo final y números rojos con los números de Banco y Caja está en `actividad7/explicacion.md`.
+
 ## Pendiente
 
 Las mutations `createCompany` y `createCompanyAdmin` se exponen sin autenticación, ya que el administrador de plataforma todavía no existe como registro en el sistema. En una versión posterior quedarían protegidas por un rol de superusuario.

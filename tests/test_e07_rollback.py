@@ -3,21 +3,15 @@
 Ejecutar desde la raíz del proyecto:
     python -m unittest tests.test_e07_rollback -v
 """
-import os
-import tempfile
 import unittest
 from unittest import mock
 
-# Base de datos temporal: la prueba no toca financial.db.
-_tmp = tempfile.TemporaryDirectory()
-os.environ["DATABASE_URL"] = f"sqlite:///{os.path.join(_tmp.name, 'e07.db')}"
-os.environ.setdefault("JWT_SECRET", "secreto-solo-para-pruebas")
+# La base temporal y el secreto de pruebas se configuran en tests/__init__.py.
+from sqlalchemy import select
 
-from sqlalchemy import select  # noqa: E402
-
-from app.database import Base, SessionLocal, engine  # noqa: E402
-from app.models import Permission, Role, RolePermission  # noqa: E402
-from app.services import company_service, role_service, user_service  # noqa: E402
+from app.database import Base, SessionLocal, engine
+from app.models import Permission, Role, RolePermission
+from app.services import company_service, role_service, user_service
 
 S0 = ["accounts.read", "concepts.read", "transactions.read", "transactions.write"]
 S1 = S0 + ["accounts.write"]
@@ -48,11 +42,6 @@ class E07ReversionTest(unittest.TestCase):
             cls.ana_id = ana.id
             cls.capturista_id = role_service.get_role_by_code_or_fail(db, "CAPTURISTA").id
             cls.ids = {p.code: p.id for p in db.scalars(select(Permission))}
-
-    @classmethod
-    def tearDownClass(cls):
-        engine.dispose()
-        _tmp.cleanup()
 
     def test_fallo_antes_del_commit_revierte_todo(self):
         with SessionLocal() as db:

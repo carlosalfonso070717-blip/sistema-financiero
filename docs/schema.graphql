@@ -15,6 +15,18 @@ type Account {
   company: Company!
 }
 
+type AccountBalance {
+  accountId: ID!
+  accountName: String!
+  isActive: Boolean!
+  openingBalance: Decimal!
+  totalIncome: Decimal!
+  totalExpense: Decimal!
+  profit: Decimal!
+  closingBalance: Decimal!
+  isInRed: Boolean!
+}
+
 type AccountConcept {
   id: ID!
   accountId: ID!
@@ -175,11 +187,29 @@ input CreateTransactionInput {
   longDescription: String = null
 }
 
+"""Date (isoformat)"""
+scalar Date
+
 """Date with time (isoformat)"""
 scalar DateTime
 
 """Decimal (fixed-point)"""
 scalar Decimal
+
+type GeneralBalance {
+  companyId: ID!
+  currency: String!
+  fromDate: Date!
+  toDate: Date!
+  openingBalance: Decimal!
+  totalIncome: Decimal!
+  totalExpense: Decimal!
+  profit: Decimal!
+  closingBalance: Decimal!
+  isInRed: Boolean!
+  accountsInRed: Int!
+  accounts: [AccountBalance!]!
+}
 
 input LoginInput {
   email: String!
@@ -241,6 +271,8 @@ type Query {
   rolePermissions(roleId: ID!): [RolePermission!]!
   permissionCatalog(resource: PermissionResource = null): [Permission!]!
   previewRolePermissions(input: SetRolePermissionsInput!): RolePermissionPlan
+  accountBalance(accountId: ID!, fromDate: Date!, toDate: Date!): AccountBalance!
+  generalBalance(fromDate: Date!, toDate: Date!): GeneralBalance!
 }
 
 type Role {
