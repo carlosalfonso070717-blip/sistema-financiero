@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     # Sin valor por defecto: el secreto se toma del ambiente (JWT_SECRET) o de .env.
     jwt_secret: str = ""
     access_token_expire_minutes: int = 30
+    # Orígenes permitidos para CORS, separados por comas (ej. http://localhost:5173).
+    # Vacío: el dashboard se sirve desde el mismo origen (/dashboard) y no hace falta CORS.
+    cors_origins: str = ""
 
 
 settings = Settings()

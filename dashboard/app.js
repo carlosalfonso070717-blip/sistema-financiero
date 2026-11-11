@@ -1,0 +1,642 @@
+/*
+ * Dashboard financiero · Sistema General de Ingresos
+ *
+ * Cliente sin dependencias: hace fetch a GraphQL. Todos los números salen de
+ * generalBalance; aquí no se recalcula nada, solo se da formato al texto que
+ * envía el servidor. El token se guarda en sessionStorage y nunca en el código.
+ */
+"use strict";
+
+// El dashboard se sirve desde el mismo origen que el API (/dashboard/).
+// Si se sirve desde otro origen, cambia esta URL y configura CORS_ORIGINS en el backend.
+const API_URL = "/graphql";
+
+// Período de demostración (datos de la actividad 7 del Parcial II).
+const PERIODO_INICIAL = { from: "2026-10-26", to: "2026-10-30" };
+
+const CLAVE_SESION = "dashboard.sesion";
+const CLAVE_PERIODO = "dashboard.periodo";
+
+const MUTATION_LOGIN = `
+  mutation IniciarSesion($email: String!, $password: String!, $companyId: ID) {
+    login(input: { email: $email, password: $password, companyId: $companyId }) {
+      token
+      tokenType
+      user { name email }
+    }
+  }`;
+
+const QUERY_EMPRESA = `
+  query NombreEmpresa($companyId: ID!) {
+    company(id: $companyId) { name }
+  }`;
+
+const QUERY_INDICADORES = `
+  query IndicadoresEmpresa($from: Date!, $to: Date!) {
+    generalBalance(fromDate: $from, toDate: $to) {
+      companyId
+      currency
+      fromDate
+      toDate
+      openingBalance
+      totalIncome
+      totalExpense
+      profit
+      closingBalance
+      isInRed
+      accountsInRed
+      accounts {
+        accountId
+        accountName
+        isActive
+        openingBalance
+        totalIncome
+        totalExpense
+        profit
+        closingBalance
+        isInRed
+      }
+    }
+  }`;
+
+const $ = (id) => document.getElementById(id);
+
+/* ------------------------------------------------------------------ */
+/* Comunicación con GraphQL                                            */
+/* ------------------------------------------------------------------ */
+
+class ApiError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
+
+async function graphql(query, variables, token) {
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let respuesta;
+  try {
+    respuesta = await fetch(API_URL, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ query, variables }),
+    });
+  } catch {
+    throw new ApiError("NETWORK", "No se pudo conectar con el servidor. Revisa que el API esté encendido.");
+  }
+
+  let cuerpo;
+  try {
+    cuerpo = await respuesta.json();
+  } catch {
+    throw new ApiError("NETWORK", `El servidor respondió con un error (${respuesta.status}).`);
+  }
+
+  if (cuerpo.errors && cuerpo.errors.length) {
+    const error = cuerpo.errors[0];
+    const code = (error.extensions && error.extensions.code) || "GRAPHQL_ERROR";
+    throw new ApiError(code, error.message);
+  }
+  return cuerpo.data;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sesión                                                              */
+/* ------------------------------------------------------------------ */
+
+function leerPayload(token) {
+  // Solo lee los datos visibles del JWT (companyId, exp). La firma la valida el servidor.
+  try {
+    const base64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(atob(base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=")));
+  } catch {
+    return null;
+  }
+}
+
+function leerSesion() {
+  try {
+    const sesion = JSON.parse(sessionStorage.getItem(CLAVE_SESION));
+    if (!sesion || !sesion.token) return null;
+    const payload = leerPayload(sesion.token);
+    if (!payload || !payload.companyId) return null;
+    return { ...sesion, payload };
+  } catch {
+    return null;
+  }
+}
+
+function sesionVencida(sesion) {
+  return !sesion.payload.exp || sesion.payload.exp * 1000 <= Date.now();
+}
+
+function guardarSesion(token, usuario) {
+  sessionStorage.setItem(CLAVE_SESION, JSON.stringify({ token, usuario }));
+}
+
+function cerrarSesion(mensaje) {
+  sessionStorage.removeItem(CLAVE_SESION);
+  limpiarResultado();
+  $("estado").hidden = true;
+  $("empresa-nombre").textContent = "—";
+  $("usuario-nombre").textContent = "";
+  $("usuario-correo").textContent = "";
+  $("usuario-iniciales").textContent = "·";
+  mostrarLogin(mensaje);
+}
+
+/* ------------------------------------------------------------------ */
+/* Formato (sin aritmética de punto flotante)                          */
+/* ------------------------------------------------------------------ */
+
+function formatoDinero(texto) {
+  // "1800.00" -> "$1,800.00"; "-200.00" -> "-$200.00". Se respeta el texto del servidor.
+  const m = /^(-)?(\d+)(?:\.(\d+))?$/.exec(String(texto).trim());
+  if (!m) return String(texto);
+  const [, signo, enteros, decimales = ""] = m;
+  const miles = enteros.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const centavos = (decimales + "00").slice(0, 2);
+  return `${signo ? "-" : ""}$${miles}.${centavos}`;
+}
+
+function esNegativo(texto) {
+  return String(texto).trim().startsWith("-") && !/^-0+(\.0+)?$/.test(String(texto).trim());
+}
+
+function formatoFecha(iso) {
+  // "2026-10-26" -> "26/10/2026" sin pasar por Date (evita corrimientos de zona horaria).
+  const [a, m, d] = String(iso).split("-");
+  return `${d}/${m}/${a}`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Vistas                                                              */
+/* ------------------------------------------------------------------ */
+
+function mostrarLogin(mensaje) {
+  $("vista-dashboard").hidden = true;
+  $("vista-login").hidden = false;
+  const aviso = $("login-error");
+  aviso.textContent = mensaje || "";
+  aviso.hidden = !mensaje;
+  $("login-password").value = "";
+  $("login-email").focus();
+}
+
+function mostrarDashboard(sesion) {
+  $("vista-login").hidden = true;
+  $("vista-dashboard").hidden = false;
+  const usuario = sesion.usuario || {};
+  $("usuario-nombre").textContent = usuario.name || "";
+  $("usuario-correo").textContent = usuario.email || "";
+  $("usuario-iniciales").textContent = iniciales(usuario.name || usuario.email || "");
+  const periodo = leerPeriodoGuardado();
+  $("fecha-desde").value = periodo.from;
+  $("fecha-hasta").value = periodo.to;
+  cargarEmpresa(sesion);
+  consultarIndicadores();
+}
+
+async function cargarEmpresa(sesion) {
+  // El nombre sale de la empresa del token; si no se puede leer, se muestra su id.
+  const id = sesion.payload.companyId;
+  $("empresa-nombre").textContent = `Empresa ${id}`;
+  try {
+    const datos = await graphql(QUERY_EMPRESA, { companyId: id }, sesion.token);
+    if (datos.company) $("empresa-nombre").textContent = datos.company.name;
+  } catch { /* se conserva el identificador visible */ }
+}
+
+function mostrarEstado(tipo, titulo, texto) {
+  const estado = $("estado");
+  estado.className = `estado${tipo ? ` estado--${tipo}` : ""}`;
+  estado.replaceChildren();
+  if (titulo) {
+    const h = document.createElement("h2");
+    h.textContent = titulo;
+    estado.append(h);
+  }
+  const p = document.createElement("p");
+  p.textContent = texto;
+  estado.append(p);
+  estado.hidden = false;
+}
+
+function iniciales(texto) {
+  const partes = String(texto).trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return "·";
+  return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
+}
+
+function limpiarResultado() {
+  // Nunca se deja un período viejo con etiquetas nuevas.
+  $("resultado").hidden = true;
+  $("detalle-filas").replaceChildren();
+  $("grafica-flujo").replaceChildren();
+  $("grafica-saldos").replaceChildren();
+  $("riesgo-anillo").replaceChildren();
+  $("periodo-etiqueta").textContent = "Sin período consultado";
+}
+
+/* ------------------------------------------------------------------ */
+/* Período                                                             */
+/* ------------------------------------------------------------------ */
+
+function leerPeriodoGuardado() {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(CLAVE_PERIODO));
+    if (p && p.from && p.to) return p;
+  } catch { /* se usa el período inicial */ }
+  return { ...PERIODO_INICIAL };
+}
+
+function validarPeriodo(desde, hasta) {
+  if (!desde || !hasta) return "Elige la fecha inicial y la fecha final.";
+  if (desde > hasta) return "La fecha inicial (fromDate) no puede ser posterior a la fecha final (toDate).";
+  return null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Consulta y pintado                                                  */
+/* ------------------------------------------------------------------ */
+
+let consultaActual = 0;
+
+async function consultarIndicadores() {
+  const sesion = leerSesion();
+  if (!sesion || sesionVencida(sesion)) {
+    cerrarSesion("Tu sesión expiró. Inicia sesión de nuevo.");
+    return;
+  }
+
+  const desde = $("fecha-desde").value;
+  const hasta = $("fecha-hasta").value;
+  const avisoPeriodo = $("periodo-error");
+  const problema = validarPeriodo(desde, hasta);
+  if (problema) {
+    // No se llama al API con un período inválido.
+    avisoPeriodo.textContent = problema;
+    avisoPeriodo.hidden = false;
+    limpiarResultado();
+    $("estado").hidden = true;
+    return;
+  }
+  avisoPeriodo.hidden = true;
+  sessionStorage.setItem(CLAVE_PERIODO, JSON.stringify({ from: desde, to: hasta }));
+
+  const id = ++consultaActual;
+  limpiarResultado();
+  mostrarEstado(null, null, "Consultando indicadores…");
+  $("boton-actualizar").disabled = true;
+
+  try {
+    const datos = await graphql(QUERY_INDICADORES, { from: desde, to: hasta }, sesion.token);
+    if (id !== consultaActual) return; // llegó una respuesta de una consulta anterior
+    pintar(datos.generalBalance);
+    $("estado").hidden = true;
+  } catch (error) {
+    if (id !== consultaActual) return;
+    manejarError(error);
+  } finally {
+    if (id === consultaActual) $("boton-actualizar").disabled = false;
+  }
+}
+
+function manejarError(error) {
+  limpiarResultado();
+  switch (error.code) {
+    case "UNAUTHENTICATED":
+      cerrarSesion("Tu sesión no es válida o ya venció. Inicia sesión de nuevo.");
+      break;
+    case "PERMISSION_DENIED":
+      mostrarEstado(
+        "denegado",
+        "Acceso denegado",
+        "Tu rol no tiene permiso para ver los balances de la empresa (se requiere leer cuentas y movimientos). Pide a un administrador que te lo asigne.",
+      );
+      break;
+    case "MEMBERSHIP_NOT_FOUND":
+      cerrarSesion("Tu acceso a esta empresa ya no está activo.");
+      break;
+    case "VALIDATION_ERROR":
+      mostrarEstado("error", "Período no válido", error.message);
+      break;
+    default:
+      mostrarEstado("error", "No se pudieron cargar los indicadores", error.message);
+  }
+}
+
+function ponerDinero(id, texto) {
+  const el = $(id);
+  el.textContent = formatoDinero(texto);
+  el.classList.toggle("valor-negativo", esNegativo(texto));
+}
+
+function pintar(balance) {
+  // El período y la moneda mostrados salen de la respuesta, no de los campos del formulario.
+  $("moneda").textContent = balance.currency;
+  $("periodo-etiqueta").textContent =
+    `Del ${formatoFecha(balance.fromDate)} al ${formatoFecha(balance.toDate)}`;
+
+  // Indicadores generales
+  ponerDinero("ind-inicial", balance.openingBalance);
+  ponerDinero("ind-ingresos", balance.totalIncome);
+  ponerDinero("ind-egresos", balance.totalExpense);
+  ponerDinero("ind-profit", balance.profit);
+  ponerDinero("ind-final", balance.closingBalance);
+  $("ind-ingresos").classList.remove("valor-negativo");
+  $("ind-egresos").classList.remove("valor-negativo");
+  $("tarjeta-final").classList.toggle("es-rojo", balance.isInRed);
+  $("final-estado").textContent = balance.isInRed ? "En números rojos" : "Sin números rojos";
+
+  // Estado de riesgo: general en rojo y cuentas en rojo son dos preguntas distintas.
+  const general = $("riesgo-general");
+  general.classList.toggle("es-rojo", balance.isInRed);
+  $("riesgo-general-valor").textContent = balance.isInRed
+    ? "En números rojos"
+    : "Sin números rojos";
+
+  const cuentasRojas = balance.accounts.filter((a) => a.isInRed);
+  $("riesgo-cuentas").classList.toggle("es-rojo", balance.accountsInRed > 0);
+  $("riesgo-cuentas-valor").textContent =
+    `${balance.accountsInRed} de ${balance.accounts.length} ${balance.accounts.length === 1 ? "cuenta" : "cuentas"}`;
+  $("riesgo-cuentas-nombres").textContent = cuentasRojas.length
+    ? `En rojo: ${cuentasRojas.map((a) => a.accountName).join(", ")}`
+    : "Ninguna cuenta tiene saldo final negativo.";
+
+  dibujarAnillo(balance.accountsInRed, balance.accounts.length);
+  dibujarFlujo(balance.accounts);
+  dibujarSaldos(balance.accounts);
+
+  // Detalle por cuenta
+  $("detalle-resumen").textContent =
+    `${balance.accounts.length} ${balance.accounts.length === 1 ? "cuenta" : "cuentas"} · ordenadas por id`;
+  const filas = $("detalle-filas");
+  filas.replaceChildren(...balance.accounts.map(filaCuenta));
+  const sinCuentas = balance.accounts.length === 0;
+  $("detalle-vacio").hidden = !sinCuentas;
+  $("detalle-tabla-contenedor").hidden = sinCuentas;
+
+  $("resultado").hidden = false;
+}
+
+function celda(texto, clase) {
+  const td = document.createElement("td");
+  if (clase) td.className = clase;
+  td.textContent = texto;
+  return td;
+}
+
+function etiqueta(texto, tipo) {
+  const span = document.createElement("span");
+  span.className = `etiqueta etiqueta--${tipo}`;
+  span.textContent = texto;
+  return span;
+}
+
+function filaCuenta(cuenta) {
+  const tr = document.createElement("tr");
+  if (cuenta.isInRed) tr.className = "es-rojo";
+
+  const nombre = document.createElement("td");
+  const caja = document.createElement("span");
+  caja.className = "cuenta";
+  const icono = document.createElement("span");
+  icono.className = "cuenta__icono";
+  icono.textContent = iniciales(cuenta.accountName);
+  const texto = document.createElement("span");
+  texto.textContent = cuenta.accountName;
+  caja.append(icono, texto);
+  nombre.append(caja);
+  const estado = document.createElement("td");
+  estado.append(cuenta.isActive ? etiqueta("Activa", "activa") : etiqueta("Inactiva", "inactiva"));
+
+  const dinero = (valor, rojoSiNegativo) => {
+    const td = celda(formatoDinero(valor), "num");
+    if (esNegativo(valor)) td.classList.add(rojoSiNegativo ? "valor-rojo" : "valor-negativo");
+    return td;
+  };
+
+  const riesgo = document.createElement("td");
+  riesgo.append(cuenta.isInRed ? etiqueta("Números rojos", "rojo") : etiqueta("OK", "ok"));
+
+  tr.append(
+    nombre,
+    estado,
+    dinero(cuenta.openingBalance, true),
+    celda(formatoDinero(cuenta.totalIncome), "num"),
+    celda(formatoDinero(cuenta.totalExpense), "num"),
+    dinero(cuenta.profit, false),
+    dinero(cuenta.closingBalance, true),
+    riesgo,
+  );
+  return tr;
+}
+
+/* ------------------------------------------------------------------ */
+/* Gráficas (opcionales)                                               */
+/* Solo dibujan generalBalance.accounts. Los números se convierten a   */
+/* Number únicamente para el tamaño de las barras; las etiquetas usan  */
+/* el texto del servidor. No se recalcula ningún total.                */
+/* ------------------------------------------------------------------ */
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function svg(nombre, atributos = {}, hijos = []) {
+  const el = document.createElementNS(SVG_NS, nombre);
+  for (const [k, v] of Object.entries(atributos)) el.setAttribute(k, v);
+  el.append(...hijos);
+  return el;
+}
+
+function texto(contenido, atributos) {
+  const t = svg("text", atributos);
+  t.textContent = contenido;
+  return t;
+}
+
+function sinDatos(contenedor, mensaje) {
+  const p = document.createElement("p");
+  p.className = "sin-datos";
+  p.textContent = mensaje;
+  contenedor.replaceChildren(p);
+}
+
+function dibujarAnillo(enRojo, total) {
+  const r = 52, c = 2 * Math.PI * r;
+  const fraccion = total ? enRojo / total : 0;
+  const anillo = svg("svg", { viewBox: "0 0 140 140" }, [
+    svg("circle", { cx: 70, cy: 70, r, fill: "none", stroke: "#e3f7ee", "stroke-width": 16 }),
+    svg("circle", {
+      cx: 70, cy: 70, r, fill: "none", stroke: "#e5484d", "stroke-width": 16, "stroke-linecap": "round",
+      "stroke-dasharray": `${fraccion * c} ${c}`, transform: "rotate(-90 70 70)",
+      opacity: fraccion ? 1 : 0,
+    }),
+    texto(`${enRojo}/${total}`, { x: 70, y: 72, "text-anchor": "middle", "font-size": 26, "font-weight": 800, fill: "#17142b" }),
+    texto("en rojo", { x: 70, y: 94, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "#8a86a3" }),
+  ]);
+  $("riesgo-anillo").replaceChildren(anillo);
+  $("riesgo-anillo").setAttribute("aria-label", `${enRojo} de ${total} cuentas en números rojos`);
+}
+
+function escalaBonita(maximo) {
+  if (maximo <= 0) return 1;
+  const potencia = 10 ** Math.floor(Math.log10(maximo));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * potencia >= maximo) return m * potencia;
+  return 10 * potencia;
+}
+
+function etiquetaEje(valor) {
+  return "$" + Math.round(valor).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+function dibujarFlujo(cuentas) {
+  const contenedor = $("grafica-flujo");
+  if (!cuentas.length) return sinDatos(contenedor, "Sin cuentas para graficar.");
+
+  const ancho = 640, alto = 260, izq = 64, abajo = 34, arriba = 14;
+  const valores = cuentas.flatMap((c) => [Number(c.totalIncome), Number(c.totalExpense)]);
+  const tope = escalaBonita(Math.max(...valores, 0));
+  const y = (v) => arriba + (alto - arriba - abajo) * (1 - v / tope);
+  const grupo = (ancho - izq - 10) / cuentas.length;
+  const barra = Math.min(34, grupo / 3.2);
+
+  const elementos = [];
+  for (let i = 0; i <= 4; i++) {
+    const v = (tope / 4) * i;
+    elementos.push(
+      svg("line", { x1: izq, x2: ancho - 6, y1: y(v), y2: y(v), stroke: "#ece9f6", "stroke-dasharray": i ? "4 6" : "0" }),
+      texto(etiquetaEje(v), { x: izq - 10, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#8a86a3", "font-weight": 600 }),
+    );
+  }
+  cuentas.forEach((c, i) => {
+    const centro = izq + grupo * i + grupo / 2;
+    const pares = [
+      [Number(c.totalIncome), "#7c5cfc", c.totalIncome, "Ingresos"],
+      [Number(c.totalExpense), "#c9bdfe", c.totalExpense, "Egresos"],
+    ];
+    pares.forEach(([v, color, original, tipo], j) => {
+      const x = centro + (j === 0 ? -barra - 3 : 3);
+      const alto_barra = Math.max(v > 0 ? 4 : 0, y(0) - y(v));
+      const rect = svg("rect", { x, y: y(0) - alto_barra, width: barra, height: alto_barra, rx: 8, fill: color });
+      const titulo = svg("title");
+      titulo.textContent = `${c.accountName} · ${tipo}: ${formatoDinero(original)}`;
+      rect.append(titulo);
+      elementos.push(rect);
+    });
+    elementos.push(texto(c.accountName, {
+      x: centro, y: alto - 12, "text-anchor": "middle", "font-size": 12, fill: "#5e5a78", "font-weight": 700,
+    }));
+  });
+  contenedor.replaceChildren(svg("svg", {
+    viewBox: `0 0 ${ancho} ${alto}`, role: "img",
+    "aria-label": "Ingresos y egresos del período por cuenta",
+  }, elementos));
+}
+
+function dibujarSaldos(cuentas) {
+  const contenedor = $("grafica-saldos");
+  if (!cuentas.length) return sinDatos(contenedor, "Sin cuentas para graficar.");
+
+  const valores = cuentas.map((c) => Number(c.closingBalance));
+  const maxPos = Math.max(0, ...valores), maxNeg = Math.max(0, ...valores.map((v) => -v));
+  const rango = maxPos + maxNeg || 1;
+  const cero = (maxNeg / rango) * 100; // posición de la línea del cero, en %
+
+  contenedor.replaceChildren(...cuentas.map((c) => {
+    const v = Number(c.closingBalance);
+    const fila = document.createElement("div");
+    fila.className = "saldo-fila";
+    const nombre = document.createElement("span");
+    nombre.className = "saldo-fila__nombre";
+    nombre.textContent = c.accountName;
+
+    const pista = document.createElement("div");
+    pista.className = "saldo-fila__pista";
+    const lineaCero = document.createElement("span");
+    lineaCero.className = "saldo-fila__cero";
+    lineaCero.style.left = `${cero}%`;
+    const barra = document.createElement("span");
+    barra.className = `saldo-fila__barra${c.isInRed ? " saldo-fila__barra--rojo" : ""}`;
+    const largo = (Math.abs(v) / rango) * 100;
+    barra.style.left = `${v < 0 ? cero - largo : cero}%`;
+    barra.style.width = `${largo}%`;
+    const monto = document.createElement("span");
+    monto.className = "saldo-fila__monto";
+    monto.textContent = formatoDinero(c.closingBalance);
+    // El monto va junto a la barra; si no cabe afuera, se escribe dentro en blanco.
+    if (v < 0) {
+      monto.style.color = "var(--rojo)";
+      if (cero - largo < 30) monto.style.left = `${cero}%`; // sin espacio a la izquierda: va junto al cero
+      else monto.style.right = `${100 - (cero - largo)}%`;
+    } else if (cero + largo > 70) {
+      monto.style.right = `${100 - (cero + largo)}%`;
+      monto.style.color = "#fff";
+    } else {
+      monto.style.left = `${cero + largo}%`;
+    }
+    pista.append(barra, lineaCero, monto);
+    fila.append(nombre, pista);
+    fila.title = `${c.accountName}: ${formatoDinero(c.closingBalance)}`;
+    return fila;
+  }));
+}
+
+/* ------------------------------------------------------------------ */
+/* Eventos                                                             */
+/* ------------------------------------------------------------------ */
+
+$("form-login").addEventListener("submit", async (evento) => {
+  evento.preventDefault();
+  const email = $("login-email").value.trim();
+  const password = $("login-password").value;
+  const companyId = $("login-company").value.trim() || null;
+  const aviso = $("login-error");
+
+  if (!email || !password) {
+    aviso.textContent = "Escribe tu correo y tu contraseña.";
+    aviso.hidden = false;
+    return;
+  }
+
+  const boton = $("login-boton");
+  boton.disabled = true;
+  boton.textContent = "Entrando…";
+  aviso.hidden = true;
+  try {
+    const datos = await graphql(MUTATION_LOGIN, { email, password, companyId });
+    guardarSesion(datos.login.token, datos.login.user);
+    mostrarDashboard(leerSesion());
+  } catch (error) {
+    const mensajes = {
+      INVALID_CREDENTIALS: "Correo o contraseña incorrectos.",
+      ACCOUNT_DISABLED: "Tu cuenta está deshabilitada.",
+      VALIDATION_ERROR: error.message,
+    };
+    aviso.textContent = mensajes[error.code] || error.message;
+    aviso.hidden = false;
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "Iniciar sesión";
+  }
+});
+
+$("form-periodo").addEventListener("submit", (evento) => {
+  evento.preventDefault();
+  consultarIndicadores();
+});
+
+$("boton-salir").addEventListener("click", () => cerrarSesion("Cerraste sesión."));
+
+/* Arranque: si ya hay una sesión vigente en esta pestaña, entra directo. */
+(function iniciar() {
+  const sesion = leerSesion();
+  if (sesion && !sesionVencida(sesion)) {
+    mostrarDashboard(sesion);
+  } else {
+    if (sesion) sessionStorage.removeItem(CLAVE_SESION);
+    mostrarLogin(sesion ? "Tu sesión expiró. Inicia sesión de nuevo." : "");
+  }
+})();

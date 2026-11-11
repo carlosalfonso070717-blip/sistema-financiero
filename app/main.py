@@ -1,4 +1,9 @@
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from strawberry.fastapi import GraphQLRouter
 
 from app.config import settings
@@ -31,10 +36,31 @@ Base.metadata.create_all(bind=engine)
 with SessionLocal() as db:
     seed_access_catalog(db)
 
+DASHBOARD_DIR = Path(__file__).resolve().parent.parent / "dashboard"
+
 app = FastAPI(title="Sistema Financiero - API GraphQL")
+
+origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+if origins:
+    # Solo para desarrollo con el dashboard en otro puerto u origen.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["POST", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
 app.include_router(GraphQLRouter(schema, context_getter=get_context), prefix="/graphql")
+
+# El dashboard financiero se sirve desde el mismo origen que el API: /dashboard/
+app.mount("/dashboard", StaticFiles(directory=DASHBOARD_DIR, html=True), name="dashboard")
 
 
 @app.get("/")
 def health():
-    return {"status": "ok", "graphql": "/graphql"}
+    return {"status": "ok", "graphql": "/graphql", "dashboard": "/dashboard/"}
+
+
+@app.get("/dashboard", include_in_schema=False)
+def dashboard_redirect():
+    return RedirectResponse("/dashboard/")

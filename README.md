@@ -570,6 +570,59 @@ python -m unittest discover -s tests -t . -v
 
 Las evidencias de B01 a B15 están en `actividad7/evidencias.md`. La explicación de saldo inicial, profit, saldo final y números rojos con los números de Banco y Caja está en `actividad7/explicacion.md`.
 
+## Unidad III · Actividad 1: dashboard financiero
+
+### Integrantes
+
+Carlos Alfonso, Euruviel Márquez, Michelle Cámara y Gael Magaña.
+
+### Qué se eligió
+
+Una **página web sencilla (HTML + CSS + JavaScript, sin dependencias)** en la carpeta `dashboard/`. La sirve el mismo servidor FastAPI en **`/dashboard/`**, así que el dashboard y el API comparten origen: no hace falta CORS ni instalar Node.
+
+- **Datos:** los números salen de la consulta `generalBalance`. El cliente no recalcula nada; solo da formato al texto que envía el servidor (MXN, dos decimales).
+- **Sesión:** el token de `login` se guarda en `sessionStorage` y viaja en `Authorization: Bearer`. Al cerrar sesión, o si el token falla, se borra y se regresa al login.
+- **Empresa:** sale del token. El cliente no envía `companyId` para elegir otra empresa ni `actorCompanyUserId`.
+- **Diseño:** barra lateral, tarjeta principal con el saldo final, tarjetas de saldo inicial, ingresos, egresos y profit, bloque de riesgo con anillo, y tabla por cuenta. Las dos gráficas (opcionales) dibujan los mismos datos de `generalBalance.accounts` en SVG, sin librerías. Convierten los importes a número solo para el largo de las barras; los montos que se leen son el texto del servidor.
+
+### Cómo levantarlo
+
+```bash
+python -m pip install -r requirements.txt
+cp .env.example .env            # y poner JWT_SECRET (ver actividad 6)
+python scripts/preparar_balances.py --password UNA_CLAVE_DE_LABORATORIO   # una sola vez
+python -m uvicorn app.main:app --reload
+```
+
+| Qué | Dirección |
+| --- | --- |
+| Dashboard | <http://localhost:8000/dashboard/> |
+| GraphiQL | <http://localhost:8000/graphql> |
+
+La base es SQLite (`financial.db`). No hace falta levantar MySQL ni Docker para la demo.
+
+Si algún día el dashboard se sirve desde otro origen (por ejemplo `http://localhost:5173`), se cambia `API_URL` en `dashboard/app.js` y se agrega `CORS_ORIGINS=http://localhost:5173` al `.env`.
+
+### Usuario y período de demostración
+
+| Usuario | Contraseña | Para qué |
+| --- | --- | --- |
+| `admin@balances-a.com` | la que se usó en `preparar_balances.py` | Demo principal (Banco / Caja / Ahorro) |
+| `consulta@balances-a.com` | la misma | Rol CONSULTA (lee balances); sirve para el caso "sin permiso" |
+| `admin@balances-vacia.com` | la misma | Empresa sin cuentas (estado vacío) |
+
+**Período:** del 26 al 30 de octubre de 2026. Es el que trae el dashboard por defecto. Los valores esperados son saldo inicial $1,000.00, ingresos $3,500.00, egresos $2,900.00, profit $600.00, saldo final $1,600.00, general sin números rojos y 1 cuenta en rojo (Caja).
+
+### Archivos de la entrega
+
+| Archivo | Contenido |
+| --- | --- |
+| `dashboard/` | Código del cliente: `index.html`, `styles.css` y `app.js` |
+| `unidad3_actividad1/boceto.png` y `boceto.svg` | Boceto con los 5 bloques: encabezado, controles, indicadores, riesgo y detalle |
+| `unidad3_actividad1/evidencias.md` | Capturas y resultados |
+| `unidad3_actividad1/guion_demo.md` | Guion de la demostración del final del parcial |
+| `tests/test_dashboard.py` | Pruebas de que el dashboard se sirve y consume `generalBalance` |
+
 ## Pendiente
 
 Las mutations `createCompany` y `createCompanyAdmin` se exponen sin autenticación, ya que el administrador de plataforma todavía no existe como registro en el sistema. En una versión posterior quedarían protegidas por un rol de superusuario.

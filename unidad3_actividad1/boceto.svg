@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1000" viewBox="0 0 1400 1000" font-family="Segoe UI, Roboto, Arial, sans-serif">
+  <style>
+    .caja { fill: #ffffff; stroke: #6b6688; stroke-width: 2; stroke-dasharray: 8 6; rx: 16; }
+    .zona { fill: #efeaff; stroke: #7c5cfc; stroke-width: 2.5; rx: 18; }
+    .titulo { font-size: 18px; font-weight: 800; fill: #5b3ee6; }
+    .nombre { font-size: 16px; font-weight: 700; fill: #17142b; }
+    .nota { font-size: 13px; fill: #6b6688; }
+    .linea { stroke: #c9c3e3; stroke-width: 1.5; }
+  </style>
+  <rect width="1400" height="1000" fill="#f7f6fc"/>
+  <text x="30" y="40" font-size="26" font-weight="800" fill="#17142b">Boceto · Dashboard financiero (vista principal)</text>
+  <text x="30" y="64" class="nota">Unidad III · Actividad 1 · Orden de lectura: período y totales → riesgo → detalle por cuenta. Los números vienen de generalBalance.</text>
+
+  <!-- Barra lateral -->
+  <rect x="30" y="84" width="200" height="890" class="caja"/>
+  <text x="50" y="114" class="nombre">Logo · Ingresos</text>
+  <rect x="46" y="134" width="168" height="36" rx="18" fill="#7c5cfc"/><text x="66" y="157" font-size="14" font-weight="700" fill="#fff">Dashboard</text>
+  <text x="66" y="200" class="nota">GraphiQL (pruebas)</text>
+  <text x="50" y="900" class="nota">Usuario de la sesión</text>
+  <text x="50" y="945" class="nota">Cerrar sesión</text>
+
+  <!-- 1. Encabezado + 2. Controles -->
+  <rect x="250" y="84" width="1120" height="104" class="zona"/>
+  <text x="270" y="110" class="titulo">1 · ENCABEZADO</text>
+  <text x="270" y="138" class="nombre">Nombre de la empresa</text>
+  <text x="270" y="164" class="nota">[MXN]  Del dd/mm/aaaa al dd/mm/aaaa (período de la respuesta)</text>
+  <text x="840" y="110" class="titulo">2 · CONTROLES DEL PERÍODO</text>
+  <rect x="840" y="126" width="150" height="40" class="caja"/><text x="856" y="151" class="nota">Desde (fromDate)</text>
+  <rect x="1004" y="126" width="150" height="40" class="caja"/><text x="1020" y="151" class="nota">Hasta (toDate)</text>
+  <rect x="1168" y="126" width="180" height="40" rx="20" fill="#7c5cfc"/><text x="1222" y="151" font-size="14" font-weight="700" fill="#fff">Actualizar</text>
+
+  <!-- 3. Indicadores -->
+  <rect x="250" y="206" width="1120" height="330" class="zona"/>
+  <text x="270" y="232" class="titulo">3 · INDICADORES GENERALES</text>
+  <rect x="270" y="246" width="540" height="130" rx="16" fill="#7c5cfc"/>
+  <text x="292" y="276" font-size="16" font-weight="700" fill="#fff">Saldo final (closingBalance) — el más grande</text>
+  <text x="292" y="330" font-size="38" font-weight="800" fill="#d9d0ff">$ 0,000.00</text>
+  <text x="292" y="360" font-size="13" fill="#ece6ff">Pastilla: "en números rojos" si isInRed · fondo rojo</text>
+  <rect x="826" y="246" width="262" height="130" class="caja"/><text x="846" y="278" class="nombre">Ingresos</text><text x="846" y="302" class="nota">totalIncome</text>
+  <rect x="1104" y="246" width="246" height="130" class="caja"/><text x="1124" y="278" class="nombre">Egresos</text><text x="1124" y="302" class="nota">totalExpense</text>
+  <rect x="270" y="392" width="262" height="128" class="caja"/><text x="290" y="424" class="nombre">Saldo inicial</text><text x="290" y="448" class="nota">openingBalance</text>
+  <rect x="548" y="392" width="262" height="128" class="caja"/><text x="568" y="424" class="nombre">Profit</text><text x="568" y="448" class="nota">profit (puede ser negativo</text><text x="568" y="466" class="nota">sin que haya números rojos)</text>
+
+  <!-- 4. Riesgo -->
+  <rect x="826" y="392" width="524" height="128" fill="#fff" stroke="#e5484d" stroke-width="2.5" rx="16"/>
+  <text x="846" y="420" class="titulo" fill="#e5484d">4 · ESTADO DE RIESGO</text>
+  <circle cx="890" cy="470" r="34" fill="none" stroke="#fdecec" stroke-width="12"/>
+  <path d="M890 436 a34 34 0 0 1 30 18" fill="none" stroke="#e5484d" stroke-width="12"/>
+  <text x="944" y="456" class="nombre">Saldo general: en rojo / sin rojos</text><text x="944" y="476" class="nota">isInRed</text>
+  <text x="944" y="500" class="nombre">Cuentas en rojo: N de M</text><text x="1150" y="500" class="nota">accountsInRed</text>
+
+  <!-- Gráficas opcionales -->
+  <rect x="250" y="554" width="1120" height="200" class="zona" fill="#f1eefb"/>
+  <text x="270" y="580" class="titulo">GRÁFICAS (opcional) · mismos datos de accounts</text>
+  <rect x="270" y="594" width="640" height="144" class="caja"/>
+  <text x="290" y="620" class="nombre">Ingresos y egresos por cuenta</text>
+  <rect x="330" y="680" width="24" height="44" fill="#7c5cfc" rx="6"/><rect x="358" y="696" width="24" height="28" fill="#c9bdfe" rx="6"/>
+  <rect x="560" y="640" width="24" height="84" fill="#7c5cfc" rx="6"/><rect x="588" y="660" width="24" height="64" fill="#c9bdfe" rx="6"/>
+  <rect x="926" y="594" width="424" height="144" class="caja"/>
+  <text x="946" y="620" class="nombre">Saldo final por cuenta</text>
+  <line x1="1040" y1="636" x2="1040" y2="726" class="linea"/>
+  <rect x="1010" y="646" width="30" height="18" rx="6" fill="#e5484d"/><rect x="1040" y="694" width="200" height="18" rx="6" fill="#7c5cfc"/>
+
+  <!-- 5. Detalle -->
+  <rect x="250" y="772" width="1120" height="202" class="zona"/>
+  <text x="270" y="798" class="titulo">5 · DETALLE POR CUENTA (generalBalance.accounts)</text>
+  <rect x="270" y="812" width="1080" height="146" class="caja"/>
+  <text x="290" y="838" class="nota">Cuenta · Estado (activa/inactiva) · Saldo inicial · Ingresos · Egresos · Profit · Saldo final · Riesgo</text>
+  <line x1="270" y1="852" x2="1350" y2="852" class="linea"/>
+  <rect x="280" y="862" width="1060" height="28" rx="10" fill="#fdecec"/>
+  <text x="292" y="881" class="nota">Cuenta en rojo: fila resaltada + etiqueta "Números rojos"</text>
+  <text x="292" y="914" class="nota">Cuenta normal: etiqueta "OK"</text>
+  <text x="292" y="944" class="nota">Sin cuentas: mensaje de estado vacío en lugar de la tabla</text>
+</svg>
