@@ -152,3 +152,8 @@ class RolePermissionNotFound(DomainError):
 class ProtectedRole(DomainError):
     code = "PROTECTED_ROLE"
     default_message = "La lista del rol ADMINISTRADOR no se modifica en este laboratorio."
+
+
+class IdempotencyKeyReused(DomainError):
+    code = "IDEMPOTENCY_KEY_REUSED"
+    default_message = "La llave de idempotencia ya se usó con otros datos."

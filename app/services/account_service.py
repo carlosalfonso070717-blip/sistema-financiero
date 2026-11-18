@@ -8,6 +8,7 @@ from app.core.errors import (
     DuplicateAccount,
     RelationAlreadyExists,
     RelationNotFound,
+    ValidationError,
 )
 from app.core.validators import clean_text
 from app.models import Account, AccountConcept, AccountType, Concept
@@ -20,6 +21,12 @@ def create_account(db: Session, *, actor_company_user_id, company_id, account_ty
                    short_description=None, long_description=None) -> Account:
     exigir_permiso(db, actor_company_user_id, "accounts.write", company_id=company_id)
     company = get_active_company_or_fail(db, company_id)
+    clabe = clabe.strip() if clabe else None
+    if clabe and not (clabe.isdigit() and len(clabe) == 18):
+        raise ValidationError("La CLABE debe tener 18 dígitos.")
+    card_last_digits = card_last_digits.strip() if card_last_digits else None
+    if card_last_digits and not (card_last_digits.isdigit() and len(card_last_digits) == 4):
+        raise ValidationError("Los últimos dígitos de la tarjeta deben ser 4 números.")
     clean_name = clean_text(name, "name", min_len=2, max_len=150)
 
     existing = db.scalars(
@@ -99,8 +106,12 @@ def assign_concept_to_account(db: Session, *, actor_company_user_id, account_id,
     return relation
 
 
-def list_account_concepts(db: Session, account_id: str) -> list[AccountConcept]:
-    get_active_account_or_fail(db, account_id)
+def list_account_concepts(db: Session, *, actor_company_user_id,
+                          account_id: str) -> list[AccountConcept]:
+    account = db.get(Account, account_id)
+    if account is None:
+        raise AccountNotFound()
+    exigir_permiso(db, actor_company_user_id, "concepts.read", company_id=account.company_id)
     return list(
         db.scalars(
             select(AccountConcept)

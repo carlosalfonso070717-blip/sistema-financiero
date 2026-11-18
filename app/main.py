@@ -17,6 +17,7 @@ from app.models import (  # noqa: F401
     CompanyUser,
     CompanyUserRole,
     Concept,
+    IdempotencyKey,
     Permission,
     Role,
     RolePermission,

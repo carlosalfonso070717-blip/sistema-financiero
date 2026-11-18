@@ -63,10 +63,25 @@
     <aside class="lateral">
       <div class="logo"><span class="logo__icono">S</span><span class="logo__texto">Ingresos</span></div>
       <nav class="menu" aria-label="Secciones">
-        <a class="menu__item menu__item--activo" href="#" aria-current="page">
+        <p class="menu__grupo">Finanzas</p>
+        <a class="menu__item" href="#/financiero" data-ruta="financiero">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
-          Dashboard
+          Dashboard financiero
         </a>
+        <p class="menu__grupo">Administración</p>
+        <a class="menu__item" href="#/usuarios" data-ruta="usuarios">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a6 6 0 0 0-4-5.7"/></svg>
+          Usuarios
+        </a>
+        <a class="menu__item" href="#/cuentas" data-ruta="cuentas">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/></svg>
+          Cuentas
+        </a>
+        <a class="menu__item" href="#/conceptos" data-ruta="conceptos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12 12 20l-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+          Conceptos
+        </a>
+        <p class="menu__grupo">Herramientas</p>
         <a class="menu__item" href="/graphql" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6 3 12l5 6M16 6l5 6-5 6"/></svg>
           GraphiQL
@@ -88,6 +103,8 @@
     </aside>
 
     <div class="principal">
+      <!-- ================= Dashboard financiero (actividad 1) ================= -->
+      <section id="seccion-financiero" class="seccion" data-seccion="financiero" hidden>
       <!-- Encabezado: empresa, moneda y período -->
       <header class="encabezado">
         <div>
@@ -248,9 +265,236 @@
           </div>
         </article>
       </div>
+      </section>
+
+      <!-- ===================== Dashboard administrativo ===================== -->
+
+      <!-- Usuarios: ¿quién pertenece? -->
+      <section id="seccion-usuarios" class="seccion" data-seccion="usuarios" hidden>
+        <header class="encabezado">
+          <div>
+            <p class="encabezado__etiqueta">Administración · <span data-empresa>—</span></p>
+            <h1 class="encabezado__nombre">Usuarios</h1>
+            <p class="encabezado__periodo">Membresías de la empresa: quién es, su rol y si sigue activo.</p>
+          </div>
+          <button id="usuarios-nuevo" class="boton boton--primario" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Nuevo usuario
+          </button>
+        </header>
+        <div class="admin">
+          <div class="conteos">
+            <article class="conteo"><p class="conteo__nombre">Usuarios activos</p><p class="conteo__valor" id="usuarios-activos">—</p></article>
+            <article class="conteo" id="usuarios-admin-caja"><p class="conteo__nombre">Administrador principal</p><p class="conteo__valor" id="usuarios-admin">—</p><p class="conteo__nota" id="usuarios-admin-nota"></p></article>
+            <article class="conteo"><p class="conteo__nombre">Inactivos</p><p class="conteo__valor" id="usuarios-inactivos">—</p></article>
+          </div>
+          <article class="tarjeta tarjeta--admin">
+            <div class="barra-admin">
+              <label class="buscador">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                <input id="usuarios-buscar" type="search" placeholder="Buscar por nombre o correo" aria-label="Buscar usuarios">
+              </label>
+              <div class="filtros" role="group" aria-label="Filtrar por estado" data-filtro="usuarios-estado">
+                <button type="button" class="filtro filtro--activo" data-valor="todos">Todos</button>
+                <button type="button" class="filtro" data-valor="activos">Activos</button>
+                <button type="button" class="filtro" data-valor="inactivos">Inactivos</button>
+              </div>
+            </div>
+            <p class="aviso aviso--error" id="usuarios-error" role="alert" hidden></p>
+            <p class="aviso aviso--exito" id="usuarios-exito" role="status" hidden></p>
+            <div class="tabla-contenedor">
+              <table class="tabla">
+                <caption class="sr-only">Usuarios de la empresa</caption>
+                <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Administrador</th><th>Estado</th><th class="acciones-col">Acciones</th></tr></thead>
+                <tbody id="usuarios-filas"></tbody>
+              </table>
+            </div>
+            <p class="vacio" id="usuarios-vacio" hidden></p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Cuentas: ¿dónde está el dinero? -->
+      <section id="seccion-cuentas" class="seccion" data-seccion="cuentas" hidden>
+        <header class="encabezado">
+          <div>
+            <p class="encabezado__etiqueta">Administración · <span data-empresa>—</span></p>
+            <h1 class="encabezado__nombre">Cuentas</h1>
+            <p class="encabezado__periodo">Dónde se guarda el dinero de la empresa.</p>
+          </div>
+          <button id="cuentas-nueva" class="boton boton--primario" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Nueva cuenta
+          </button>
+        </header>
+        <div class="admin">
+          <div class="conteos">
+            <article class="conteo"><p class="conteo__nombre">Cuentas</p><p class="conteo__valor" id="cuentas-total">—</p></article>
+            <article class="conteo"><p class="conteo__nombre">Activas</p><p class="conteo__valor" id="cuentas-activas">—</p></article>
+            <article class="conteo"><p class="conteo__nombre">Inactivas</p><p class="conteo__valor" id="cuentas-inactivas">—</p></article>
+          </div>
+          <article class="tarjeta tarjeta--admin">
+            <div class="barra-admin">
+              <label class="buscador">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                <input id="cuentas-buscar" type="search" placeholder="Buscar por nombre o banco" aria-label="Buscar cuentas">
+              </label>
+              <div class="filtros" role="group" aria-label="Filtrar por tipo" data-filtro="cuentas-tipo">
+                <button type="button" class="filtro filtro--activo" data-valor="">Todas</button>
+                <button type="button" class="filtro" data-valor="CASH">Efectivo</button>
+                <button type="button" class="filtro" data-valor="DEBIT">Débito</button>
+                <button type="button" class="filtro" data-valor="CREDIT">Crédito</button>
+                <button type="button" class="filtro" data-valor="SAVINGS">Ahorro</button>
+                <button type="button" class="filtro" data-valor="INVESTMENT">Inversión</button>
+                <button type="button" class="filtro" data-valor="WALLET">Monedero</button>
+                <button type="button" class="filtro" data-valor="OTHER">Otro</button>
+              </div>
+              <label class="interruptor"><input type="checkbox" id="cuentas-solo-activas"> Solo activas</label>
+            </div>
+            <p class="aviso aviso--error" id="cuentas-error" role="alert" hidden></p>
+            <p class="aviso aviso--exito" id="cuentas-exito" role="status" hidden></p>
+            <div class="tabla-contenedor">
+              <table class="tabla">
+                <caption class="sr-only">Cuentas de la empresa</caption>
+                <thead><tr><th>Nombre</th><th>Tipo</th><th>Banco</th><th>Referencia</th><th>Estado</th></tr></thead>
+                <tbody id="cuentas-filas"></tbody>
+              </table>
+            </div>
+            <p class="vacio" id="cuentas-vacio" hidden></p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Conceptos: ¿por qué se mueve y en qué cuenta se permite? -->
+      <section id="seccion-conceptos" class="seccion" data-seccion="conceptos" hidden>
+        <header class="encabezado">
+          <div>
+            <p class="encabezado__etiqueta">Administración · <span data-empresa>—</span></p>
+            <h1 class="encabezado__nombre">Conceptos</h1>
+            <p class="encabezado__periodo">Por qué entra o sale el dinero, y qué conceptos acepta cada cuenta.</p>
+          </div>
+          <button id="conceptos-nuevo" class="boton boton--primario" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Nuevo concepto
+          </button>
+        </header>
+        <div class="admin admin--dos">
+          <article class="tarjeta tarjeta--admin">
+            <div class="tarjeta__cabeza"><h2 class="tarjeta__titulo">Catálogo</h2></div>
+            <div class="barra-admin">
+              <div class="filtros" role="group" aria-label="Filtrar por tipo" data-filtro="conceptos-tipo">
+                <button type="button" class="filtro filtro--activo" data-valor="">Todos</button>
+                <button type="button" class="filtro" data-valor="INCOME">Ingreso</button>
+                <button type="button" class="filtro" data-valor="EXPENSE">Egreso</button>
+              </div>
+              <label class="interruptor"><input type="checkbox" id="conceptos-solo-activos"> Solo activos</label>
+            </div>
+            <p class="aviso aviso--error" id="conceptos-error" role="alert" hidden></p>
+            <p class="aviso aviso--exito" id="conceptos-exito" role="status" hidden></p>
+            <div class="tabla-contenedor">
+              <table class="tabla">
+                <caption class="sr-only">Catálogo de conceptos</caption>
+                <thead><tr><th>Concepto</th><th>Tipo</th><th>Estado</th></tr></thead>
+                <tbody id="conceptos-filas"></tbody>
+              </table>
+            </div>
+            <p class="vacio" id="conceptos-vacio" hidden></p>
+          </article>
+
+          <article class="tarjeta tarjeta--admin">
+            <div class="tarjeta__cabeza"><h2 class="tarjeta__titulo">Conceptos de una cuenta</h2></div>
+            <label class="campo">
+              <span>Cuenta</span>
+              <select id="asignar-cuenta" class="selector"></select>
+            </label>
+            <p class="aviso aviso--error" id="asignados-error" role="alert" hidden></p>
+            <p class="aviso aviso--exito" id="asignados-exito" role="status" hidden></p>
+            <ul class="lista-asignados" id="asignados-lista"></ul>
+            <p class="vacio vacio--chico" id="asignados-vacio" hidden></p>
+            <form id="form-asignar" class="asignar" hidden novalidate>
+              <label class="campo">
+                <span>Asignar concepto a esta cuenta</span>
+                <select id="asignar-concepto" class="selector"></select>
+              </label>
+              <button class="boton boton--primario" type="submit">Asignar</button>
+            </form>
+          </article>
+        </div>
+      </section>
     </div>
   </div>
 
+  <!-- ============================ Diálogos ============================ -->
+  <dialog id="dlg-usuario" class="dialogo">
+    <form method="dialog" class="dialogo__cuerpo" id="form-usuario" novalidate>
+      <h2 class="dialogo__titulo">Nuevo usuario</h2>
+      <p class="dialogo__ayuda">Se agrega a la empresa de la sesión con el rol CONSULTA. El administrador principal ya existe y no se crea aquí.</p>
+      <label class="campo"><span>Nombre</span><input name="name" required maxlength="150" autocomplete="off"></label>
+      <label class="campo"><span>Correo electrónico</span><input name="email" type="email" required autocomplete="off"></label>
+      <label class="campo"><span>Contraseña (mínimo 8 caracteres)</span><input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+      <p class="aviso aviso--error" data-error role="alert" hidden></p>
+      <div class="dialogo__acciones">
+        <button type="button" class="boton boton--secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton boton--primario" value="guardar">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-cuenta" class="dialogo">
+    <form method="dialog" class="dialogo__cuerpo" id="form-cuenta" novalidate>
+      <h2 class="dialogo__titulo">Nueva cuenta</h2>
+      <label class="campo"><span>Nombre</span><input name="name" required maxlength="150" autocomplete="off"></label>
+      <label class="campo"><span>Tipo</span>
+        <select name="accountType" class="selector" required>
+          <option value="CASH">Efectivo</option><option value="DEBIT">Débito</option>
+          <option value="CREDIT">Crédito</option><option value="SAVINGS">Ahorro</option>
+          <option value="INVESTMENT">Inversión</option><option value="WALLET">Monedero</option>
+          <option value="OTHER">Otro</option>
+        </select>
+      </label>
+      <label class="campo"><span>Banco (opcional)</span><input name="bankName" maxlength="150" autocomplete="off"></label>
+      <label class="campo"><span>CLABE (opcional, 18 dígitos)</span><input name="clabe" inputmode="numeric" maxlength="18" autocomplete="off"></label>
+      <label class="campo"><span>Descripción corta (opcional)</span><input name="shortDescription" maxlength="200" autocomplete="off"></label>
+      <p class="aviso aviso--error" data-error role="alert" hidden></p>
+      <div class="dialogo__acciones">
+        <button type="button" class="boton boton--secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton boton--primario" value="guardar">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-concepto" class="dialogo">
+    <form method="dialog" class="dialogo__cuerpo" id="form-concepto" novalidate>
+      <h2 class="dialogo__titulo">Nuevo concepto</h2>
+      <label class="campo"><span>Nombre</span><input name="name" required maxlength="150" autocomplete="off"></label>
+      <fieldset class="opciones">
+        <legend>Tipo</legend>
+        <label><input type="radio" name="conceptType" value="INCOME" checked> Ingreso</label>
+        <label><input type="radio" name="conceptType" value="EXPENSE"> Egreso</label>
+      </fieldset>
+      <label class="campo"><span>Descripción corta (opcional)</span><input name="shortDescription" maxlength="200" autocomplete="off"></label>
+      <p class="aviso aviso--error" data-error role="alert" hidden></p>
+      <div class="dialogo__acciones">
+        <button type="button" class="boton boton--secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton boton--primario" value="guardar">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-confirmar" class="dialogo">
+    <form method="dialog" class="dialogo__cuerpo">
+      <h2 class="dialogo__titulo" id="confirmar-titulo">¿Desactivar?</h2>
+      <p class="dialogo__ayuda" id="confirmar-texto"></p>
+      <div class="dialogo__acciones">
+        <button type="button" class="boton boton--secundario" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton boton--peligro" value="si" id="confirmar-boton">Desactivar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="aviso-global" class="toast" role="status" hidden></div>
+
   <script src="app.js"></script>
+  <script src="admin.js"></script>
 </body>
 </html>

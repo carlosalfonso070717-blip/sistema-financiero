@@ -313,9 +313,12 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 @media (max-width: 900px) {
   .login { grid-template-columns: 1fr; }
   .login__marca { display: none; }
-  .app { grid-template-columns: 1fr; background: var(--fondo); }
+  .app { grid-template-columns: minmax(0, 1fr); background: var(--fondo); }
+  .lateral { min-width: 0; }
+  .menu { min-width: 0; }
   .lateral { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 14px 16px; gap: 12px; }
-  .menu { flex-direction: row; }
+  .menu { flex-direction: row; order: 3; width: 100%; overflow-x: auto; }
+  .menu__grupo { display: none; }
   .lateral__pie { margin-top: 0; margin-left: auto; flex-direction: row; align-items: center; }
   .perfil { display: none; }
   .menu__item { width: auto; padding: 10px 14px; }
@@ -329,5 +332,109 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .riesgo { flex-direction: column; align-items: stretch; }
   .riesgo__anillo { align-self: center; }
   .tarjeta__valor--heroe { font-size: 2.4rem; }
-  .menu__item:not(.menu__item--boton) { display: none; }
+  .menu { overflow-x: auto; max-width: 100%; }
+  .menu__grupo { display: none; }
 }
+
+/* ============================================================ */
+/* Dashboard administrativo                                      */
+/* ============================================================ */
+.menu__grupo {
+  margin: 14px 16px 4px; color: var(--texto-suave); font-size: .72rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .08em;
+}
+.menu__grupo:first-child { margin-top: 0; }
+.menu__item { white-space: nowrap; }
+
+.boton--secundario { background: var(--superficie); color: var(--texto); border: 1.5px solid var(--borde); box-shadow: none; }
+.boton--secundario:hover { background: var(--fondo); }
+.boton--suave { background: var(--morado-suave); color: var(--morado-osc); padding: 7px 14px; font-size: .85rem; box-shadow: none; }
+.boton--suave:hover { background: #e2d9ff; }
+.boton--peligro { background: var(--rojo); color: #fff; box-shadow: 0 8px 18px -8px rgba(229, 72, 77, .8); }
+.boton--peligro:hover { background: #c8343a; }
+
+.aviso--exito { background: var(--ingreso-suave); color: var(--ingreso); }
+.texto-suave { color: var(--texto-suave); font-weight: 600; }
+.negrita { font-weight: 800; }
+
+.admin { display: flex; flex-direction: column; gap: 20px; padding: 0 32px 40px; }
+.admin--dos { display: grid; grid-template-columns: 1.25fr 1fr; align-items: start; }
+
+.conteos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.conteo {
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio);
+  padding: 20px 24px; box-shadow: var(--sombra);
+}
+.conteo__nombre { margin: 0; color: var(--texto-medio); font-weight: 700; }
+.conteo__valor { margin: 4px 0 0; font-size: 2.1rem; font-weight: 800; letter-spacing: -.02em; }
+.conteo__nota { margin: 2px 0 0; font-size: .85rem; font-weight: 700; color: var(--rojo); }
+.conteo--alerta { background: var(--rojo-suave); border-color: #f6c6c8; }
+.conteo--alerta .conteo__valor { color: var(--rojo); }
+
+.tarjeta--admin { display: flex; flex-direction: column; gap: 14px; }
+.barra-admin { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.buscador {
+  display: flex; align-items: center; gap: 8px; flex: 1 1 260px; max-width: 380px;
+  padding: 0 14px; border: 1.5px solid var(--borde); border-radius: 999px; background: #fff; color: var(--texto-suave);
+}
+.buscador:focus-within { border-color: var(--morado); box-shadow: 0 0 0 4px var(--morado-suave); }
+.buscador input { border: none; outline: none; font: inherit; font-size: .95rem; padding: 10px 0; width: 100%; color: var(--texto); background: transparent; }
+.buscador svg { width: 18px; height: 18px; }
+
+.filtros { display: flex; gap: 6px; flex-wrap: wrap; }
+.filtro {
+  font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; padding: 7px 14px; border-radius: 999px;
+  border: 1.5px solid var(--borde); background: #fff; color: var(--texto-medio);
+}
+.filtro:hover { border-color: var(--morado-claro); color: var(--morado-osc); }
+.filtro--activo, .filtro--activo:hover { background: var(--texto); border-color: var(--texto); color: #fff; }
+
+.interruptor { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: .88rem; color: var(--texto-medio); cursor: pointer; }
+.interruptor input { width: 18px; height: 18px; accent-color: var(--morado); }
+
+.selector {
+  font: inherit; font-size: .95rem; font-weight: 600; color: var(--texto); padding: 11px 14px;
+  border: 1.5px solid var(--borde); border-radius: 14px; background: #fff; width: 100%;
+}
+.selector:focus { outline: none; border-color: var(--morado); box-shadow: 0 0 0 4px var(--morado-suave); }
+
+.tabla tr.fila-inactiva td { color: var(--texto-suave); }
+.tabla tr.fila-inactiva .cuenta__icono, .tabla tr.fila-inactiva .avatar { filter: grayscale(1); opacity: .6; }
+.avatar--chico { width: 34px; height: 34px; font-size: .78rem; }
+.etiqueta--principal { background: #fff1d6; color: #9a6200; }
+.etiqueta--tipo { background: #eef0f7; color: var(--texto-medio); }
+.etiqueta--ingreso { background: var(--ingreso-suave); color: var(--ingreso); }
+.etiqueta--egreso { background: var(--egreso-suave); color: var(--egreso); }
+.acciones-col { text-align: right; }
+
+.lista-asignados { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.asignado { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-radius: 14px; background: var(--fondo); }
+.asignado__nombre { flex: 1; font-weight: 700; }
+.asignar { display: flex; align-items: flex-end; gap: 10px; padding-top: 12px; border-top: 1px dashed var(--borde); }
+.asignar .campo { flex: 1; }
+.vacio--chico { padding: 18px; font-size: .92rem; }
+
+.dialogo {
+  border: none; border-radius: 24px; padding: 0; width: min(460px, calc(100vw - 32px));
+  box-shadow: 0 30px 80px -20px rgba(30, 20, 80, .45); color: var(--texto);
+}
+.dialogo::backdrop { background: rgba(23, 20, 43, .45); backdrop-filter: blur(2px); }
+.dialogo__cuerpo { display: flex; flex-direction: column; gap: 14px; padding: 26px 28px; }
+.dialogo__titulo { margin: 0; font-size: 1.35rem; font-weight: 800; }
+.dialogo__ayuda { margin: 0; color: var(--texto-medio); font-size: .92rem; }
+.dialogo__acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 6px; }
+.opciones { border: none; margin: 0; padding: 0; display: flex; gap: 18px; font-weight: 600; }
+.opciones legend { font-size: .85rem; font-weight: 600; color: var(--texto-medio); margin-bottom: 6px; padding: 0; }
+.opciones label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.opciones input { accent-color: var(--morado); width: 17px; height: 17px; }
+
+@media (max-width: 1180px) {
+  .admin--dos { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .admin { padding: 0 16px 32px; }
+  .conteos { grid-template-columns: 1fr; gap: 12px; }
+}
+
+/* Las tarjetas de administración no usan la rejilla de 12 columnas del dashboard financiero. */
+.admin .tarjeta { grid-column: auto; }

@@ -253,3 +253,24 @@ mutation RestaurarLecturaDeMovimientos($roleId: ID!, $permissionId: ID!) {
     }
   }
 }
+
+# ---------------------------------------------------------------------------
+# Unidad III · Actividad 2 · Idempotencia de createTransaction
+# Token de admin@balances-a.com en Headers.
+# Variables: variables/balances/idempotencia_llave_1.json (dos veces: mismo id)
+#            variables/balances/idempotencia_llave_2.json (otra llave: otro id)
+# ---------------------------------------------------------------------------
+mutation MovimientoIdempotente($input: CreateTransactionInput!) {
+  createTransaction(input: $input) {
+    id
+    amount
+    transactionType
+    capturedAt
+    account {
+      name
+    }
+    concept {
+      name
+    }
+  }
+}

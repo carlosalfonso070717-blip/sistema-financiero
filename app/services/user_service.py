@@ -86,7 +86,8 @@ def create_company_user(db: Session, *, actor_company_user_id, company_id, name,
     )
 
 
-def list_company_users(db: Session, company_id: str) -> list[CompanyUser]:
+def list_company_users(db: Session, *, actor_company_user_id, company_id: str) -> list[CompanyUser]:
+    exigir_permiso(db, actor_company_user_id, "company.users.read", company_id=company_id)
     get_active_company_or_fail(db, company_id)
     return list(
         db.scalars(
@@ -105,6 +106,11 @@ def deactivate_company_user(db: Session, *, actor_company_user_id,
     exigir_permiso(
         db, actor_company_user_id, "company.users.write", company_id=membership.company_id
     )
+    # Baja lógica. No se deja a la empresa sin administrador ni a la sesión sin acceso.
+    if membership.is_admin:
+        raise ValidationError("No se puede desactivar al administrador principal de la empresa.")
+    if membership.id == str(actor_company_user_id):
+        raise ValidationError("No puedes desactivar tu propia membresía.")
     membership.is_active = False
     db.commit()
     db.refresh(membership)

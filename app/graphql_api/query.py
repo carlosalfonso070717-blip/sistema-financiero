@@ -43,7 +43,9 @@ class Query:
 
     @strawberry.field
     def company_users(self, info: Info, company_id: strawberry.ID) -> list[CompanyUser]:
-        rows = user_service.list_company_users(info.context.db, str(company_id))
+        rows = user_service.list_company_users(
+            info.context.db, actor_company_user_id=leer_actor(info), company_id=str(company_id)
+        )
         return [CompanyUser.from_model(r) for r in rows]
 
     @strawberry.field
@@ -82,7 +84,9 @@ class Query:
 
     @strawberry.field
     def account_concepts(self, info: Info, account_id: strawberry.ID) -> list[AccountConcept]:
-        rows = account_service.list_account_concepts(info.context.db, str(account_id))
+        rows = account_service.list_account_concepts(
+            info.context.db, actor_company_user_id=leer_actor(info), account_id=str(account_id)
+        )
         return [AccountConcept.from_model(r) for r in rows]
 
     @strawberry.field
@@ -103,6 +107,11 @@ class Query:
             offset=offset,
         )
         return [Transaction.from_model(t) for t in rows]
+
+    @strawberry.field
+    def my_permissions(self, info: Info) -> list[str]:
+        """Permisos del rol de la sesión. El dashboard los usa para mostrar u ocultar acciones."""
+        return role_service.session_permissions(info.context.db, leer_actor(info))
 
     @strawberry.field
     def roles(self, info: Info, active_only: bool | None = None) -> list[Role]:

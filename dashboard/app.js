@@ -26,6 +26,8 @@ const MUTATION_LOGIN = `
     }
   }`;
 
+const QUERY_PERMISOS = `query PermisosDeLaSesion { myPermissions }`;
+
 const QUERY_EMPRESA = `
   query NombreEmpresa($companyId: ID!) {
     company(id: $companyId) { name }
@@ -144,6 +146,9 @@ function cerrarSesion(mensaje) {
   $("usuario-nombre").textContent = "";
   $("usuario-correo").textContent = "";
   $("usuario-iniciales").textContent = "·";
+  permisosSesion = new Set();
+  if (window.Admin) window.Admin.limpiar();
+  document.querySelectorAll("[data-empresa]").forEach((el) => { el.textContent = "—"; });
   mostrarLogin(mensaje);
 }
 
@@ -196,16 +201,66 @@ function mostrarDashboard(sesion) {
   $("fecha-desde").value = periodo.from;
   $("fecha-hasta").value = periodo.to;
   cargarEmpresa(sesion);
-  consultarIndicadores();
+  cargarPermisos(sesion).then(mostrarRuta);
 }
+
+/* ------------------------------------------------------------------ */
+/* Navegación: dashboard financiero y administrativo                   */
+/* ------------------------------------------------------------------ */
+
+const RUTAS = ["financiero", "usuarios", "cuentas", "conceptos"];
+let permisosSesion = new Set();
+
+function puede(permiso) {
+  // Solo decide qué botones se dibujan; el servidor vuelve a exigir el permiso.
+  return permisosSesion.has(permiso);
+}
+
+async function cargarPermisos(sesion) {
+  try {
+    const datos = await graphql(QUERY_PERMISOS, {}, sesion.token);
+    permisosSesion = new Set(datos.myPermissions);
+  } catch (error) {
+    permisosSesion = new Set();
+    if (error.code === "UNAUTHENTICATED") cerrarSesion("Tu sesión no es válida o ya venció. Inicia sesión de nuevo.");
+  }
+}
+
+function rutaActual() {
+  const ruta = location.hash.replace(/^#\/?/, "");
+  return RUTAS.includes(ruta) ? ruta : "financiero";
+}
+
+function mostrarRuta() {
+  if ($("vista-dashboard").hidden) return;
+  const ruta = rutaActual();
+  document.querySelectorAll("[data-seccion]").forEach((seccion) => {
+    seccion.hidden = seccion.dataset.seccion !== ruta;
+  });
+  document.querySelectorAll(".menu__item[data-ruta]").forEach((enlace) => {
+    const activo = enlace.dataset.ruta === ruta;
+    enlace.classList.toggle("menu__item--activo", activo);
+    if (activo) enlace.setAttribute("aria-current", "page");
+    else enlace.removeAttribute("aria-current");
+  });
+  window.scrollTo(0, 0);
+  if (ruta === "financiero") consultarIndicadores();
+  else if (window.Admin) window.Admin.cargar(ruta);
+}
+
+window.addEventListener("hashchange", mostrarRuta);
 
 async function cargarEmpresa(sesion) {
   // El nombre sale de la empresa del token; si no se puede leer, se muestra su id.
   const id = sesion.payload.companyId;
   $("empresa-nombre").textContent = `Empresa ${id}`;
+  document.querySelectorAll("[data-empresa]").forEach((el) => { el.textContent = `Empresa ${id}`; });
   try {
     const datos = await graphql(QUERY_EMPRESA, { companyId: id }, sesion.token);
-    if (datos.company) $("empresa-nombre").textContent = datos.company.name;
+    if (datos.company) {
+      $("empresa-nombre").textContent = datos.company.name;
+      document.querySelectorAll("[data-empresa]").forEach((el) => { el.textContent = datos.company.name; });
+    }
   } catch { /* se conserva el identificador visible */ }
 }
 

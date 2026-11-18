@@ -62,3 +62,6 @@ class CreateTransactionInput:
     transaction_date: datetime | None = None
     short_description: str | None = None
     long_description: str | None = None
+    # Una llave por acción del usuario (p. ej. un UUID al pulsar Guardar).
+    # Repetir la misma llave devuelve el mismo movimiento en vez de crear otro.
+    idempotency_key: str | None = None

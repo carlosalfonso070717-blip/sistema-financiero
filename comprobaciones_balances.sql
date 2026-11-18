@@ -59,3 +59,14 @@ WHERE a.name = 'Egreso';
 
 -- 9. No existe tabla de balances: los balances se calculan al consultar
 SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name;
+
+-- 10. Unidad III · Actividad 2 · Idempotencia
+--     Una sola fila de movimiento por llave, aunque la mutación se haya enviado dos veces.
+SELECT k.key AS llave, k.transaction_id, t.amount, t.transaction_type, k.created_at
+FROM idempotency_keys k
+JOIN transactions t ON t.id = k.transaction_id
+ORDER BY k.created_at;
+
+SELECT COUNT(*) AS movimientos_de_la_prueba
+FROM transactions WHERE short_description = 'Prueba de idempotencia';
+-- Después de enviar la llave 1 dos veces y la llave 2 una vez: 2.

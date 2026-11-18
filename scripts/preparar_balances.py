@@ -217,6 +217,15 @@ def main():
         "accountId": a_cuentas["Caja"], "conceptId": a_conceptos["Venta de contado"],
         "type": "INCOME", "amount": "10.00", "date": "2026-10-27T12:00:00Z",
         "description": "B13 intento de CONSULTA"})
+    # Unidad III · Actividad 2: idempotencia de createTransaction (egreso de Banco).
+    escribir("idempotencia_llave_1.json", {"input": {
+        "accountId": a_cuentas["Banco"], "conceptId": a_conceptos["Pago de renta"],
+        "transactionType": "EXPENSE", "amount": "100.00",
+        "shortDescription": "Prueba de idempotencia", "idempotencyKey": "renta-noviembre-001"}})
+    escribir("idempotencia_llave_2.json", {"input": {
+        "accountId": a_cuentas["Banco"], "conceptId": a_conceptos["Pago de renta"],
+        "transactionType": "EXPENSE", "amount": "100.00",
+        "shortDescription": "Prueba de idempotencia", "idempotencyKey": "renta-noviembre-002"}})
     escribir("b15_egreso.json", {"accountId": r_cuentas["Egreso"], **periodo})
     escribir("b15_registrar.json", {
         "accountId": r_cuentas["Egreso"], "conceptId": r_conceptos["Gasto de prueba"],

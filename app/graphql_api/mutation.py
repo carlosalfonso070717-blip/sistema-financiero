@@ -192,6 +192,7 @@ class Mutation:
             transaction_date=input.transaction_date,
             short_description=input.short_description,
             long_description=input.long_description,
+            idempotency_key=input.idempotency_key,
         )
         return Transaction.from_model(model)
 

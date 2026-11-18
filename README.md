@@ -623,6 +623,47 @@ Si algún día el dashboard se sirve desde otro origen (por ejemplo `http://loca
 | `unidad3_actividad1/guion_demo.md` | Guion de la demostración del final del parcial |
 | `tests/test_dashboard.py` | Pruebas de que el dashboard se sirve y consume `generalBalance` |
 
+## Unidad III · Actividad 2: dashboard administrativo e idempotencia
+
+### Parte 1 · `createTransaction` idempotente
+
+**Qué cambió:**
+- **Llave:** `CreateTransactionInput` acepta `idempotencyKey`, opcional. El cliente genera una llave por acción, por ejemplo un UUID al pulsar Guardar, y la repite si reintenta.
+- **Tabla nueva `idempotency_keys`:** guarda la empresa, la operación, la llave, el hash SHA-256 del cuerpo y el id del movimiento, con índice único `(company_id, operation, key)`.
+
+**Cómo se procesa una petición:**
+1. Si la llave ya existe con los mismos datos, se devuelve el movimiento guardado y no se inserta otra fila.
+2. Si existe con otros datos, responde `IDEMPOTENCY_KEY_REUSED`.
+3. Si no existe, el movimiento y la llave se guardan en la **misma transacción** (un solo `COMMIT`).
+4. Si dos peticiones con la misma llave llegan al mismo tiempo, el índice único rechaza la segunda, y esa petición devuelve el movimiento de la primera.
+
+Sin llave, cada envío sigue siendo un movimiento nuevo, como antes.
+
+**Cómo se prueba:**
+- **Variables:** vuelve a correr `python scripts/preparar_balances.py --password CLAVE`. No duplica datos; solo escribe `variables/balances/idempotencia_llave_1.json` y `idempotencia_llave_2.json`.
+- **GraphiQL:** ejecuta la operación `MovimientoIdempotente` de `operaciones.graphql`, con el token de `admin@balances-a.com`.
+- **Base:** la verificación está en la sección 10 de `comprobaciones_balances.sql`.
+
+### Parte 2 · Dashboard administrativo
+
+**Cómo se entra:** es la misma aplicación y el mismo inicio de sesión de la actividad 1, en <http://localhost:8000/dashboard/>. El menú lateral separa **Finanzas** (dashboard financiero) de **Administración** (Usuarios, Cuentas y Conceptos). Cada sección tiene su propia dirección: `#/usuarios`, `#/cuentas` y `#/conceptos`. "Cerrar sesión" borra el token y regresa al login.
+
+| Sección | Lee | Escribe (solo si el rol tiene el permiso) |
+| --- | --- | --- |
+| Usuarios | `companyUsers` (`company.users.read`) | `createCompanyUser` y `deactivateCompanyUser` (`company.users.write`) |
+| Cuentas | `accounts` (`accounts.read`) | `createAccount` (`accounts.write`) |
+| Conceptos | `concepts` y `accountConcepts` (`concepts.read`) | `createConcept`, `assignConceptToAccount` y `removeConceptFromAccount` (`concepts.write`) |
+
+**Reglas del dashboard:**
+- **Botones:** la consulta nueva `myPermissions` devuelve los permisos del rol de la sesión. Con ella el dashboard decide qué botones dibuja; el servidor vuelve a exigir cada permiso.
+- **Seguridad:** `companyUsers` y `accountConcepts` ahora piden token y solo devuelven datos de la empresa de la sesión. La contraseña no es un campo consultable.
+- **Bajas:** son lógicas (`isActive = false`). No se puede desactivar al administrador principal ni la propia membresía.
+- **Después de cada alta:** la tabla se vuelve a consultar. Los errores del API, como correo duplicado o concepto ya asignado, se muestran en la pantalla.
+
+**Rol usado para probar la escritura:** ADMINISTRADOR (`admin@balances-a.com`). Para comprobar que sin permiso de escritura no aparecen las altas, se usó CONSULTA (`consulta@balances-a.com`).
+
+**Evidencias:** en `unidad3_actividad2/evidencias.md`, con las capturas en `unidad3_actividad2/capturas/`.
+
 ## Pendiente
 
 Las mutations `createCompany` y `createCompanyAdmin` se exponen sin autenticación, ya que el administrador de plataforma todavía no existe como registro en el sistema. En una versión posterior quedarían protegidas por un rol de superusuario.

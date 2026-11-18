@@ -182,6 +182,27 @@ def exigir_permiso(db: Session, company_user_id: str, codigo: str,
     return membership
 
 
+def session_permissions(db: Session, company_user_id: str) -> list[str]:
+    """Códigos de permiso del rol activo de la membresía (para mostrar u ocultar acciones).
+
+    Solo sirve a la interfaz: cada operación sigue exigiendo su permiso con exigir_permiso.
+    """
+    membership = get_active_membership_or_fail(db, company_user_id)
+    return sorted(db.scalars(
+        select(Permission.code)
+        .join(RolePermission, RolePermission.permission_id == Permission.id)
+        .join(Role, Role.id == RolePermission.role_id)
+        .join(CompanyUserRole, CompanyUserRole.role_id == Role.id)
+        .where(
+            CompanyUserRole.company_user_id == membership.id,
+            CompanyUserRole.is_active.is_(True),
+            Role.is_active.is_(True),
+            RolePermission.is_active.is_(True),
+            Permission.is_active.is_(True),
+        )
+    ))
+
+
 # --- Roles ---------------------------------------------------------------
 
 

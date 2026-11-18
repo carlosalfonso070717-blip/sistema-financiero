@@ -185,6 +185,7 @@ input CreateTransactionInput {
   transactionDate: DateTime = null
   shortDescription: String = null
   longDescription: String = null
+  idempotencyKey: String = null
 }
 
 """Date (isoformat)"""
@@ -265,6 +266,7 @@ type Query {
   concepts(companyId: ID!, conceptType: ConceptType = null, activeOnly: Boolean = null): [Concept!]!
   accountConcepts(accountId: ID!): [AccountConcept!]!
   transactions(accountId: ID = null, transactionType: TransactionType = null, limit: Int = null, offset: Int = null): [Transaction!]!
+  myPermissions: [String!]!
   roles(activeOnly: Boolean = null): [Role!]!
   role(id: ID!): Role
   permissions(activeOnly: Boolean = null): [Permission!]!

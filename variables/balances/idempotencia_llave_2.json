@@ -1,0 +1,10 @@
+{
+  "input": {
+    "accountId": "394330d3-d6f6-4956-92de-906c69381ab1",
+    "conceptId": "84c7d23b-719b-4344-b2f3-4af33f16fcf6",
+    "transactionType": "EXPENSE",
+    "amount": "100.00",
+    "shortDescription": "Prueba de idempotencia",
+    "idempotencyKey": "renta-noviembre-002"
+  }
+}
