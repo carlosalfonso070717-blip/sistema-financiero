@@ -373,6 +373,10 @@ def assign_role(db: Session, *, actor_company_user_id, company_user_id,
     exigir_permiso(db, actor_company_user_id, "roles.write", company_id=membership.company_id)
 
     role = get_active_role_or_fail(db, role_id)
+    # isAdmin no cambia; el administrador principal conserva su puesto para no
+    # dejar a la empresa sin quién administre.
+    if membership.is_admin and role.code != ADMINISTRADOR:
+        raise ValidationError("El administrador principal conserva el rol ADMINISTRADOR.")
     assignment = set_membership_role(db, membership, role)
     db.commit()
     db.refresh(assignment)

@@ -115,20 +115,25 @@ class Query:
 
     @strawberry.field
     def roles(self, info: Info, active_only: bool | None = None) -> list[Role]:
+        # La matriz solo la ve quien tiene roles.read (la membresía sale del token).
+        role_service.exigir_permiso(info.context.db, leer_actor(info), "roles.read")
         return [Role.from_model(r) for r in role_service.list_roles(info.context.db, active_only)]
 
     @strawberry.field
     def role(self, info: Info, id: strawberry.ID) -> Role | None:
+        role_service.exigir_permiso(info.context.db, leer_actor(info), "roles.read")
         model = role_service.get_role(info.context.db, str(id))
         return Role.from_model(model) if model else None
 
     @strawberry.field
     def permissions(self, info: Info, active_only: bool | None = None) -> list[Permission]:
+        role_service.exigir_permiso(info.context.db, leer_actor(info), "roles.read")
         rows = role_service.list_permissions(info.context.db, active_only)
         return [Permission.from_model(p) for p in rows]
 
     @strawberry.field
     def role_permissions(self, info: Info, role_id: strawberry.ID) -> list[RolePermission]:
+        role_service.exigir_permiso(info.context.db, leer_actor(info), "roles.read")
         rows = role_service.list_role_permissions(info.context.db, str(role_id))
         return [RolePermission.from_model(r) for r in rows]
 

@@ -63,12 +63,12 @@
     <aside class="lateral">
       <div class="logo"><span class="logo__icono">S</span><span class="logo__texto">Ingresos</span></div>
       <nav class="menu" aria-label="Secciones">
-        <p class="menu__grupo">Finanzas</p>
+        <p class="menu__grupo" data-grupo="finanzas">Finanzas</p>
         <a class="menu__item" href="#/financiero" data-ruta="financiero">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
           Dashboard financiero
         </a>
-        <p class="menu__grupo">Administración</p>
+        <p class="menu__grupo" data-grupo="administracion">Administración</p>
         <a class="menu__item" href="#/usuarios" data-ruta="usuarios">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a6 6 0 0 0-4-5.7"/></svg>
           Usuarios
@@ -80,6 +80,10 @@
         <a class="menu__item" href="#/conceptos" data-ruta="conceptos">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12 12 20l-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
           Conceptos
+        </a>
+        <a class="menu__item" href="#/roles" data-ruta="roles">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+          Roles y permisos
         </a>
         <p class="menu__grupo">Herramientas</p>
         <a class="menu__item" href="/graphql" target="_blank" rel="noopener">
@@ -418,6 +422,58 @@
               </label>
               <button class="boton boton--primario" type="submit">Asignar</button>
             </form>
+          </article>
+        </div>
+      </section>
+
+      <!-- Roles y permisos: ¿qué puede hacer cada puesto? -->
+      <section id="seccion-roles" class="seccion" data-seccion="roles" hidden>
+        <header class="encabezado">
+          <div>
+            <p class="encabezado__etiqueta">Administración · <span data-empresa>—</span></p>
+            <h1 class="encabezado__nombre">Roles y permisos</h1>
+            <p class="encabezado__periodo">¿Qué puede hacer cada puesto? Cada celda es una pareja (rol, permiso) de role_permissions.</p>
+          </div>
+        </header>
+        <div class="admin">
+          <p class="aviso aviso--info">
+            <strong>Catálogo compartido.</strong> La lista de un puesto vale en todas las empresas: cambiar una celda
+            cambia lo que pueden hacer todas las personas con ese puesto. El puesto de cada persona se asigna en Usuarios.
+          </p>
+          <p class="aviso aviso--lectura" id="matriz-solo-lectura" hidden>
+            Tu rol puede ver la matriz, pero no cambiarla (no tiene <code>roles.write</code>).
+          </p>
+          <p class="aviso aviso--error" id="matriz-error" role="alert" hidden></p>
+          <p class="aviso aviso--exito" id="matriz-exito" role="status" hidden></p>
+
+          <article class="tarjeta tarjeta--admin">
+            <p class="vacio" id="matriz-vacia" hidden>El catálogo de roles y permisos no está cargado.</p>
+            <div class="tabla-contenedor" id="matriz-contenedor">
+              <table class="matriz">
+                <caption class="sr-only">Matriz de roles y permisos</caption>
+                <thead id="matriz-cabeza"></thead>
+                <tbody id="matriz-cuerpo"></tbody>
+                <tfoot id="matriz-pie"></tfoot>
+              </table>
+            </div>
+          </article>
+
+          <!-- Vista previa de una columna: no escribe nada -->
+          <article class="tarjeta tarjeta--admin vista-previa" id="vista-previa" hidden>
+            <div class="tarjeta__cabeza">
+              <h2 class="tarjeta__titulo" id="vista-previa-titulo">Vista previa</h2>
+              <span class="tarjeta__nota">previewRolePermissions · todavía no se guarda nada</span>
+            </div>
+            <div class="vista-previa__datos">
+              <div class="vista-previa__item vista-previa__item--activa"><p>Se activa</p><ul id="vp-activa"></ul></div>
+              <div class="vista-previa__item vista-previa__item--desactiva"><p>Se desactiva</p><ul id="vp-desactiva"></ul></div>
+              <div class="vista-previa__item"><p>Sin cambio</p><strong id="vp-sin-cambio">—</strong></div>
+              <div class="vista-previa__item"><p>Total final</p><strong id="vp-total">—</strong></div>
+            </div>
+            <div class="dialogo__acciones">
+              <button type="button" class="boton boton--secundario" id="vp-cancelar">Descartar cambios</button>
+              <button type="button" class="boton boton--primario" id="vp-guardar">Guardar columna</button>
+            </div>
           </article>
         </div>
       </section>

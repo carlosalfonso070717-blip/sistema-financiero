@@ -438,3 +438,60 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 
 /* Las tarjetas de administración no usan la rejilla de 12 columnas del dashboard financiero. */
 .admin .tarjeta { grid-column: auto; }
+
+/* ============================================================ */
+/* Roles y permisos                                              */
+/* ============================================================ */
+.aviso--info { background: var(--morado-suave); color: var(--morado-osc); font-weight: 500; }
+.aviso--info strong { font-weight: 800; }
+.aviso--lectura { background: #fff7e8; color: #8a5a00; }
+.aviso code { font-weight: 800; }
+
+.matriz { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .94rem; }
+.matriz th, .matriz td { padding: 12px 14px; border-bottom: 1px solid var(--borde); text-align: center; white-space: nowrap; }
+.matriz thead th { position: sticky; top: 0; background: var(--superficie); vertical-align: bottom; }
+.matriz .matriz__permiso { text-align: left; }
+.matriz__rol { min-width: 140px; }
+.matriz__rol-nombre { display: block; font-weight: 800; font-size: 1rem; color: var(--texto); }
+.matriz__codigo { display: block; font-size: .74rem; font-weight: 600; color: var(--texto-suave); letter-spacing: .02em; }
+.matriz__rol .etiqueta { margin-top: 6px; }
+.matriz__rol--fijo { background: #f8f7fc !important; }
+.matriz__permiso-nombre { display: block; font-weight: 700; }
+.matriz__grupo th {
+  text-align: left; background: var(--fondo); color: var(--texto-medio); font-size: .76rem; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .08em; padding: 8px 14px;
+}
+.matriz tbody tr:not(.matriz__grupo):hover td, .matriz tbody tr:not(.matriz__grupo):hover th { background: #faf9ff; }
+.matriz tbody td:nth-child(2), .matriz tfoot td:nth-child(2) { background: #f8f7fc; }
+
+.casilla { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 700; }
+.casilla input { width: 20px; height: 20px; accent-color: var(--morado); cursor: pointer; }
+.casilla input:disabled { cursor: not-allowed; }
+.casilla__texto { min-width: 22px; text-align: left; color: var(--texto-suave); }
+.matriz__celda--si .casilla__texto { color: var(--ingreso); }
+.matriz__celda--cambio { box-shadow: inset 0 0 0 2px var(--morado); border-radius: 10px; }
+.matriz__celda--cambio .casilla__texto { color: var(--morado-osc); }
+
+.matriz tfoot td, .matriz tfoot th { border-bottom: none; vertical-align: top; }
+.matriz tfoot td { display: table-cell; }
+.matriz__total { display: block; font-weight: 800; margin-bottom: 4px; }
+.matriz__nota { display: block; font-size: .78rem; font-weight: 700; color: var(--texto-suave); margin-bottom: 8px; }
+.matriz__nota--pendiente { color: var(--morado-osc); }
+
+.vista-previa { border: 2px solid var(--morado-claro); }
+.vista-previa__datos { display: grid; grid-template-columns: 1.4fr 1.4fr 1fr 1fr; gap: 14px; }
+.vista-previa__item { background: var(--fondo); border-radius: 16px; padding: 14px 16px; }
+.vista-previa__item p { margin: 0 0 6px; color: var(--texto-medio); font-weight: 700; font-size: .85rem; }
+.vista-previa__item strong { font-size: 1.8rem; font-weight: 800; }
+.vista-previa__item ul { margin: 0; padding-left: 18px; font-size: .9rem; }
+.vista-previa__item--activa { background: var(--ingreso-suave); }
+.vista-previa__item--desactiva { background: var(--rojo-suave); }
+
+.rol-editable { display: inline-flex; align-items: center; gap: 8px; }
+.selector--chico { width: auto; padding: 7px 10px; border-radius: 12px; font-size: .88rem; }
+.rol-fijo { cursor: help; }
+
+@media (max-width: 900px) {
+  .vista-previa__datos { grid-template-columns: 1fr 1fr; }
+}
+.vista-previa__item ul strong { font-size: .92rem; font-weight: 800; }

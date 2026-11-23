@@ -664,6 +664,35 @@ Sin llave, cada envío sigue siendo un movimiento nuevo, como antes.
 
 **Evidencias:** en `unidad3_actividad2/evidencias.md`, con las capturas en `unidad3_actividad2/capturas/`.
 
+## Unidad III · Actividad 3: matriz de roles y permisos
+
+**Cómo se abre:** en <http://localhost:8000/dashboard/>, menú **Administración → Roles y permisos** (`#/roles`). El ítem solo aparece si el rol de la sesión tiene `roles.read`. El menú completo se dibuja según los permisos de la sesión: por ejemplo, el Capturista no ve Usuarios ni Roles y permisos.
+
+**Qué hace la pantalla:**
+- **La cuadrícula:** 4 columnas (Administrador, Contador, Capturista y Consulta) y 10 filas agrupadas en Usuarios, Cuentas, Conceptos, Movimientos y Roles. Sale de `roles`, `permissions` y `rolePermissions`: «Sí» es una relación activa y «No» es la ausencia de concesión.
+- **Columna Administrador:** se ve y no se edita.
+- **Editar:** solo con `roles.write`, en las columnas Contador, Capturista y Consulta. Cada columna tiene **Vista previa y guardar**:
+  1. `previewRolePermissions` muestra qué se activa, qué se desactiva, cuántos quedan sin cambio y el total final.
+  2. **Guardar columna** llama a `setRolePermissions` con la lista completa.
+  3. La columna se vuelve a leer del servidor. Guardar otra vez sin cambios muestra `changed: false`.
+- **El puesto de cada persona:** en **Usuarios**, la columna Rol tiene un selector que llama a `assignRole` (solo con `roles.write`). Deja un solo rol activo y no cambia `isAdmin`. El administrador principal conserva el rol Administrador, y nadie cambia su propio puesto desde ahí.
+
+**Backend:**
+- `roles`, `role`, `permissions` y `rolePermissions` ahora exigen el token y `roles.read`.
+- `createRole`, `deactivateRole` y `createPermission` exigen `roles.write`.
+- `assignRole` no deja quitarle el rol ADMINISTRADOR al administrador principal.
+
+**Usuarios para probar** (después de `python scripts/preparar_balances.py --password CLAVE`, corre `python scripts/preparar_matriz.py --password CLAVE`):
+
+| Usuario | Puesto | Para qué |
+| --- | --- | --- |
+| `admin@balances-a.com` | ADMINISTRADOR | Edita la matriz y asigna puestos |
+| `contador@balances-a.com` | CONTADOR | Ve la matriz sin poder guardarla |
+| `maria@balances-a.com` y `jose@balances-a.com` | CAPTURISTA | Comprueban el efecto de un cambio en la columna Capturista (aparece "Nueva cuenta") |
+| `pedro@balances-a.com` | CONSULTA | Se le cambia el puesto a Capturista en Usuarios |
+
+**Evidencias:** en `unidad3_actividad3/evidencias.md`, con las capturas en `unidad3_actividad3/capturas/`.
+
 ## Pendiente
 
 Las mutations `createCompany` y `createCompanyAdmin` se exponen sin autenticación, ya que el administrador de plataforma todavía no existe como registro en el sistema. En una versión posterior quedarían protegidas por un rol de superusuario.

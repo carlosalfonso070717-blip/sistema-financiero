@@ -274,3 +274,34 @@ mutation MovimientoIdempotente($input: CreateTransactionInput!) {
     }
   }
 }
+
+# ---------------------------------------------------------------------------
+# Unidad III · Actividad 3 · Matriz de roles y permisos
+# Requiere el token de un rol con roles.read (admin@balances-a.com o contador@balances-a.com).
+# ---------------------------------------------------------------------------
+
+# Columnas y filas de la matriz · sin variables
+query Matriz {
+  roles(activeOnly: true) {
+    id
+    code
+    name
+  }
+  permissions(activeOnly: true) {
+    id
+    code
+    name
+  }
+}
+
+# La columna de un rol · variables/capturista.json  ({ "roleId": "..." })
+query ListaDelRol($roleId: ID!) {
+  rolePermissions(roleId: $roleId) {
+    isActive
+    permission {
+      id
+      code
+      name
+    }
+  }
+}

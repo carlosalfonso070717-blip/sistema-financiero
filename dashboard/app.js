@@ -208,7 +208,31 @@ function mostrarDashboard(sesion) {
 /* Navegación: dashboard financiero y administrativo                   */
 /* ------------------------------------------------------------------ */
 
-const RUTAS = ["financiero", "usuarios", "cuentas", "conceptos"];
+const RUTAS = ["financiero", "usuarios", "cuentas", "conceptos", "roles"];
+
+// Cada sección del menú se dibuja solo si el rol de la sesión puede leerla.
+const PERMISOS_RUTA = {
+  financiero: ["accounts.read", "transactions.read"],
+  usuarios: ["company.users.read"],
+  cuentas: ["accounts.read"],
+  conceptos: ["concepts.read"],
+  roles: ["roles.read"],
+};
+
+function rutaPermitida(ruta) {
+  return PERMISOS_RUTA[ruta].every((p) => permisosSesion.has(p));
+}
+
+function aplicarMenu() {
+  document.querySelectorAll(".menu__item[data-ruta]").forEach((enlace) => {
+    enlace.hidden = !rutaPermitida(enlace.dataset.ruta);
+  });
+  const grupos = { finanzas: ["financiero"], administracion: ["usuarios", "cuentas", "conceptos", "roles"] };
+  for (const [grupo, rutas] of Object.entries(grupos)) {
+    const titulo = document.querySelector(`.menu__grupo[data-grupo="${grupo}"]`);
+    if (titulo) titulo.hidden = !rutas.some(rutaPermitida);
+  }
+}
 let permisosSesion = new Set();
 
 function puede(permiso) {
@@ -228,12 +252,24 @@ async function cargarPermisos(sesion) {
 
 function rutaActual() {
   const ruta = location.hash.replace(/^#\/?/, "");
-  return RUTAS.includes(ruta) ? ruta : "financiero";
+  if (RUTAS.includes(ruta) && rutaPermitida(ruta)) return ruta;
+  // Sin permiso para la sección pedida: la primera que sí pueda ver.
+  return RUTAS.find(rutaPermitida) || null;
 }
 
 function mostrarRuta() {
   if ($("vista-dashboard").hidden) return;
+  aplicarMenu();
   const ruta = rutaActual();
+  if (!ruta) {
+    // El aviso vive en la sección financiera: se muestra sin indicadores.
+    document.querySelectorAll("[data-seccion]").forEach((seccion) => {
+      seccion.hidden = seccion.dataset.seccion !== "financiero";
+    });
+    limpiarResultado();
+    mostrarEstado("denegado", "Sin secciones disponibles", "Tu rol no tiene permisos de lectura en este sistema.");
+    return;
+  }
   document.querySelectorAll("[data-seccion]").forEach((seccion) => {
     seccion.hidden = seccion.dataset.seccion !== ruta;
   });

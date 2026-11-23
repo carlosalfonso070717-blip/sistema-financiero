@@ -42,6 +42,40 @@
       }
     }`;
 
+  const Q_ROLES = `
+    query RolesActivos { roles(activeOnly: true) { id code name } }`;
+  const Q_MATRIZ = `
+    query Matriz {
+      roles(activeOnly: true) { id code name }
+      permissions(activeOnly: true) { id code name }
+    }`;
+  const M_ASIGNAR_PUESTO = `
+    mutation AsignarPuesto($input: AssignRoleInput!) {
+      assignRole(input: $input) { isActive role { code name } companyUser { isAdmin } }
+    }`;
+  const Q_VISTA_PREVIA = `
+    query VistaPrevia($input: SetRolePermissionsInput!) {
+      previewRolePermissions(input: $input) {
+        toActivate { code name } toDeactivate { code name } unchanged { code } finalCount
+      }
+    }`;
+  const M_GUARDAR_COLUMNA = `
+    mutation GuardarColumna($input: SetRolePermissionsInput!) {
+      setRolePermissions(input: $input) {
+        activated { code name } deactivated { code name } finalCount changed
+      }
+    }`;
+
+  // Orden de la matriz: columnas y grupos de filas (lectura antes que escritura).
+  const ORDEN_ROLES = ["ADMINISTRADOR", "CONTADOR", "CAPTURISTA", "CONSULTA"];
+  const GRUPOS = [
+    ["Usuarios", ["company.users.read", "company.users.write"]],
+    ["Cuentas", ["accounts.read", "accounts.write"]],
+    ["Conceptos", ["concepts.read", "concepts.write"]],
+    ["Movimientos", ["transactions.read", "transactions.write"]],
+    ["Roles", ["roles.read", "roles.write"]],
+  ];
+
   const M_USUARIO = `
     mutation NuevoUsuario($input: CreateCompanyUserInput!) {
       createCompanyUser(input: $input) { id isActive user { name email } }
@@ -70,6 +104,9 @@
   const estado = {
     usuarios: [], cuentas: [], conceptos: [], cuentasActivas: [], asignados: [],
     filtros: { "usuarios-estado": "todos", "cuentas-tipo": "", "conceptos-tipo": "" },
+    roles: [],
+    matriz: null, // { roles: [...], permisos: Map(code → permiso), activos: {code: Set}, borrador: {code: Set} }
+    columnaEnVista: null,
     cuentaElegida: "",
   };
 
@@ -220,6 +257,8 @@
     try {
       const datos = await pedir(Q_USUARIOS, { companyId: empresa() });
       estado.usuarios = datos.companyUsers;
+      // El selector de Rol solo existe con roles.write (que incluye leer los roles).
+      estado.roles = puede("roles.write") ? ordenarRoles((await pedir(Q_ROLES, {})).roles) : [];
     } catch (error) {
       estado.usuarios = [];
       if (error.code !== "UNAUTHENTICATED") aviso("usuarios-error", mensajeLectura(error, "los usuarios"));
@@ -253,7 +292,7 @@
           el("span", { class: "avatar avatar--chico" }, iniciales(u.user.name)),
           el("span", {}, u.user.name))),
         el("td", {}, u.user.email),
-        el("td", {}, u.role ? pastilla(u.role.name, "activa") : el("span", { class: "texto-suave" }, "Sin rol")),
+        el("td", {}, celdaRol(u, yo)),
         el("td", {}, u.isAdmin ? pastilla("Sí · principal", "principal") : el("span", { class: "texto-suave" }, "No")),
         el("td", {}, estadoPastilla(u.isActive)));
       if (escribir) {
@@ -518,16 +557,238 @@
     }
   });
 
+  /* ---------------- Usuarios · columna Rol (assignRole) ---------------- */
+
+  function ordenarRoles(roles) {
+    return [...roles].sort((a, b) => ORDEN_ROLES.indexOf(a.code) - ORDEN_ROLES.indexOf(b.code));
+  }
+
+  function celdaRol(usuario, yo) {
+    const texto = usuario.role ? pastilla(usuario.role.name, "activa") : el("span", { class: "texto-suave" }, "Sin rol");
+    if (!puede("roles.write") || !estado.roles.length || !usuario.isActive) return texto;
+    if (usuario.isAdmin) {
+      return el("span", { class: "rol-fijo", title: "El administrador principal conserva el rol Administrador" }, texto);
+    }
+    if (usuario.id === yo) return el("span", { class: "rol-fijo", title: "No cambias tu propio puesto" }, texto);
+
+    const selector = el("select", { class: "selector selector--chico", "aria-label": `Rol de ${usuario.user.name}` },
+      estado.roles.map((r) => el("option", { value: r.id, selected: usuario.role && usuario.role.code === r.code }, r.name)));
+    const guardar = el("button", { class: "boton boton--suave", type: "button", hidden: true }, "Guardar");
+    selector.addEventListener("change", () => {
+      const actual = estado.roles.find((r) => r.id === selector.value);
+      guardar.hidden = !!usuario.role && actual && actual.code === usuario.role.code;
+    });
+    guardar.addEventListener("click", () => asignarPuesto(usuario, selector.value, guardar));
+    return el("span", { class: "rol-editable" }, selector, guardar);
+  }
+
+  async function asignarPuesto(usuario, roleId, boton) {
+    boton.disabled = true;
+    let fallo = null;
+    let resultado = null;
+    try {
+      resultado = (await pedir(M_ASIGNAR_PUESTO, { input: { companyUserId: usuario.id, roleId } })).assignRole;
+    } catch (error) {
+      if (error.code !== "UNAUTHENTICATED") fallo = error.message;
+    }
+    await cargarUsuarios(); // si falló, vuelve a mostrar el puesto anterior
+    if (fallo) aviso("usuarios-error", fallo);
+    else if (resultado) {
+      exito("usuarios-exito",
+        `${usuario.user.name} ahora tiene el puesto ${resultado.role.name}. Administrador principal: ${resultado.companyUser.isAdmin ? "sí" : "no"} (sin cambios).`);
+    }
+  }
+
+  /* ================================================================== */
+  /* Roles y permisos · matriz                                           */
+  /* ================================================================== */
+
+  async function cargarMatriz(mensaje) {
+    const escribir = puede("roles.write");
+    $("matriz-solo-lectura").hidden = escribir;
+    aviso("matriz-error", "");
+    try {
+      const base = await pedir(Q_MATRIZ, {});
+      const roles = ordenarRoles(base.roles);
+      // Una lectura de rolePermissions por columna, en la misma petición (alias).
+      const variables = {};
+      const campos = roles.map((r, i) => {
+        variables[`r${i}`] = r.id;
+        return `c${i}: rolePermissions(roleId: $r${i}) { isActive permission { id code isActive } }`;
+      });
+      const firma = roles.map((_, i) => `$r${i}: ID!`).join(", ");
+      const columnas = roles.length
+        ? await pedir(`query ListasDeLosRoles(${firma}) { ${campos.join(" ")} }`, variables)
+        : {};
+      const activos = {};
+      roles.forEach((r, i) => {
+        // Sí = relación activa y permiso activo en el catálogo. No = sin fila o fila inactiva.
+        activos[r.code] = new Set(columnas[`c${i}`]
+          .filter((f) => f.isActive && f.permission.isActive).map((f) => f.permission.code));
+      });
+      estado.matriz = {
+        roles,
+        permisos: new Map(base.permissions.map((p) => [p.code, p])),
+        activos,
+        borrador: Object.fromEntries(roles.map((r) => [r.code, new Set(activos[r.code])])),
+      };
+    } catch (error) {
+      estado.matriz = null;
+      if (error.code !== "UNAUTHENTICATED") aviso("matriz-error", mensajeLectura(error, "la matriz de roles y permisos"));
+    }
+    ocultarVistaPrevia();
+    pintarMatriz();
+    if (mensaje) exito("matriz-exito", mensaje);
+  }
+
+  function editable(rol) {
+    return puede("roles.write") && rol.code !== "ADMINISTRADOR";
+  }
+
+  function pendiente(rol) {
+    const m = estado.matriz;
+    const a = m.activos[rol.code], b = m.borrador[rol.code];
+    return a.size !== b.size || [...a].some((c) => !b.has(c));
+  }
+
+  function pintarMatriz() {
+    const m = estado.matriz;
+    const vacia = !m || !m.roles.length || !m.permisos.size;
+    $("matriz-vacia").hidden = !vacia || !$("matriz-error").hidden;
+    $("matriz-contenedor").hidden = vacia;
+    if (vacia) return;
+
+    $("matriz-cabeza").replaceChildren(el("tr", {},
+      el("th", { class: "matriz__permiso" }, "Permiso"),
+      m.roles.map((r) => el("th", { class: `matriz__rol${editable(r) ? "" : " matriz__rol--fijo"}` },
+        el("span", { class: "matriz__rol-nombre" }, r.name),
+        el("span", { class: "matriz__codigo" }, r.code),
+        r.code === "ADMINISTRADOR" ? el("span", { class: "etiqueta etiqueta--tipo" }, "Solo lectura") : null))));
+
+    const filas = [];
+    for (const [grupo, codigos] of GRUPOS) {
+      const presentes = codigos.filter((c) => m.permisos.has(c)); // un permiso inactivo no se muestra
+      if (!presentes.length) continue;
+      filas.push(el("tr", { class: "matriz__grupo" }, el("th", { colspan: m.roles.length + 1, scope: "rowgroup" }, grupo)));
+      for (const codigo of presentes) {
+        const permiso = m.permisos.get(codigo);
+        filas.push(el("tr", {},
+          el("th", { scope: "row", class: "matriz__permiso" },
+            el("span", { class: "matriz__permiso-nombre" }, permiso.name),
+            el("span", { class: "matriz__codigo" }, codigo)),
+          m.roles.map((r) => celdaMatriz(r, codigo))));
+      }
+    }
+    $("matriz-cuerpo").replaceChildren(...filas);
+
+    $("matriz-pie").replaceChildren(el("tr", {},
+      el("th", { class: "matriz__permiso" }, "Permisos activos"),
+      m.roles.map((r) => {
+        const total = el("span", { class: "matriz__total" }, `${m.borrador[r.code].size} de ${m.permisos.size}`);
+        if (!editable(r)) {
+          return el("td", {}, total, el("span", { class: "matriz__nota" },
+            r.code === "ADMINISTRADOR" ? "No se edita" : "Sin roles.write"));
+        }
+        return el("td", {}, total,
+          pendiente(r) ? el("span", { class: "matriz__nota matriz__nota--pendiente" }, "Cambios sin guardar") : null,
+          el("button", { class: "boton boton--suave", type: "button", onclick: () => verVistaPrevia(r) }, "Vista previa y guardar"));
+      })));
+  }
+
+  function celdaMatriz(rol, codigo) {
+    const m = estado.matriz;
+    const si = m.borrador[rol.code].has(codigo);
+    const cambio = si !== m.activos[rol.code].has(codigo);
+    const casilla = el("input", {
+      type: "checkbox", checked: si, disabled: !editable(rol),
+      "aria-label": `${rol.name}: ${m.permisos.get(codigo).name}`,
+    });
+    casilla.addEventListener("change", () => {
+      if (casilla.checked) m.borrador[rol.code].add(codigo);
+      else m.borrador[rol.code].delete(codigo);
+      if (estado.columnaEnVista === rol.code) ocultarVistaPrevia();
+      pintarMatriz();
+    });
+    return el("td", { class: `matriz__celda${si ? " matriz__celda--si" : ""}${cambio ? " matriz__celda--cambio" : ""}` },
+      el("label", { class: "casilla" }, casilla, el("span", { class: "casilla__texto" }, si ? "Sí" : "No")));
+  }
+
+  function entradaColumna(rol) {
+    const m = estado.matriz;
+    // Se manda la lista completa de permisos que deben quedar activos en la columna.
+    return { roleId: rol.id, permissionIds: [...m.borrador[rol.code]].map((c) => m.permisos.get(c).id) };
+  }
+
+  function lista(id, permisos) {
+    $(id).replaceChildren(...(permisos.length
+      ? permisos.map((p) => el("li", {}, el("strong", {}, p.code), ` · ${p.name}`))
+      : [el("li", { class: "texto-suave" }, "Nada")]));
+  }
+
+  async function verVistaPrevia(rol) {
+    aviso("matriz-error", "");
+    aviso("matriz-exito", "");
+    try {
+      const plan = (await pedir(Q_VISTA_PREVIA, { input: entradaColumna(rol) })).previewRolePermissions;
+      estado.columnaEnVista = rol.code;
+      $("vista-previa-titulo").textContent = `Vista previa · ${rol.name}`;
+      lista("vp-activa", plan.toActivate);
+      lista("vp-desactiva", plan.toDeactivate);
+      $("vp-sin-cambio").textContent = plan.unchanged.length;
+      $("vp-total").textContent = plan.finalCount;
+      $("vista-previa").hidden = false;
+      $("vista-previa").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } catch (error) {
+      if (error.code !== "UNAUTHENTICATED") aviso("matriz-error", error.message);
+    }
+  }
+
+  function ocultarVistaPrevia() {
+    estado.columnaEnVista = null;
+    $("vista-previa").hidden = true;
+  }
+
+  async function guardarColumna() {
+    const rol = estado.matriz && estado.matriz.roles.find((r) => r.code === estado.columnaEnVista);
+    if (!rol) return;
+    const boton = $("vp-guardar");
+    boton.disabled = true;
+    try {
+      const r = (await pedir(M_GUARDAR_COLUMNA, { input: entradaColumna(rol) })).setRolePermissions;
+      const mensaje = r.changed
+        ? `${rol.name} guardado: se activó ${r.activated.map((p) => p.code).join(", ") || "nada"}; ` +
+          `se desactivó ${r.deactivated.map((p) => p.code).join(", ") || "nada"}. Total final: ${r.finalCount}. ` +
+          "Aplica a todas las personas con este puesto."
+        : `${rol.name}: sin cambios (changed: false). La columna ya tenía exactamente esta lista; no se duplicaron filas.`;
+      await cargarMatriz(mensaje); // la columna se vuelve a leer del servidor
+    } catch (error) {
+      if (error.code !== "UNAUTHENTICATED") aviso("matriz-error", error.message);
+    } finally {
+      boton.disabled = false;
+    }
+  }
+
+  $("vp-guardar").addEventListener("click", guardarColumna);
+  $("vp-cancelar").addEventListener("click", () => {
+    const m = estado.matriz;
+    if (m && estado.columnaEnVista) m.borrador[estado.columnaEnVista] = new Set(m.activos[estado.columnaEnVista]);
+    ocultarVistaPrevia();
+    pintarMatriz();
+  });
+
   /* ---------------- punto de entrada desde app.js ---------------- */
 
   window.Admin = {
     // Al cerrar sesión no queda nada de la sesión anterior en las tablas.
     limpiar() {
-      Object.assign(estado, { usuarios: [], cuentas: [], conceptos: [], cuentasActivas: [], asignados: [], cuentaElegida: "" });
+      Object.assign(estado, { usuarios: [], cuentas: [], conceptos: [], cuentasActivas: [], asignados: [],
+        cuentaElegida: "", roles: [], matriz: null, columnaEnVista: null });
+      ["matriz-cabeza", "matriz-cuerpo", "matriz-pie"].forEach((id) => $(id).replaceChildren());
+      $("vista-previa").hidden = true;
       ["usuarios-filas", "cuentas-filas", "conceptos-filas", "asignados-lista", "asignar-cuenta", "asignar-concepto"]
         .forEach((id) => $(id).replaceChildren());
       ["usuarios-error", "usuarios-exito", "cuentas-error", "cuentas-exito", "conceptos-error",
-        "conceptos-exito", "asignados-error", "asignados-exito"].forEach((id) => aviso(id, ""));
+        "conceptos-exito", "asignados-error", "asignados-exito", "matriz-error", "matriz-exito"].forEach((id) => aviso(id, ""));
       ["usuarios-nuevo", "cuentas-nueva", "conceptos-nuevo", "form-asignar"].forEach((id) => { $(id).hidden = true; });
       document.querySelectorAll("dialog[open]").forEach((d) => d.close());
     },
@@ -535,6 +796,7 @@
       if (ruta === "usuarios") cargarUsuarios();
       else if (ruta === "cuentas") cargarCuentas();
       else if (ruta === "conceptos") cargarConceptos();
+      else if (ruta === "roles") cargarMatriz();
     },
   };
 })();

@@ -209,6 +209,7 @@ class Mutation:
 
     @strawberry.mutation
     def create_role(self, info: Info, input: CreateRoleInput) -> Role:
+        role_service.exigir_permiso(info.context.db, leer_actor(info), "roles.write")
         model = role_service.create_role(
             info.context.db, code=input.code, name=input.name, description=input.description
         )
@@ -216,11 +217,13 @@ class Mutation:
 
     @strawberry.mutation
     def deactivate_role(self, info: Info, id: strawberry.ID) -> Role:
+        role_service.exigir_permiso(info.context.db, leer_actor(info), "roles.write")
         model = role_service.deactivate_role(info.context.db, str(id))
         return Role.from_model(model)
 
     @strawberry.mutation
     def create_permission(self, info: Info, input: CreatePermissionInput) -> Permission:
+        role_service.exigir_permiso(info.context.db, leer_actor(info), "roles.write")
         model = role_service.create_permission(
             info.context.db, code=input.code, name=input.name, description=input.description
         )
