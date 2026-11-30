@@ -167,14 +167,15 @@
     return error.message;
   }
 
-  function pastilla(texto, tipo) {
-    return el("span", { class: `etiqueta etiqueta--${tipo}` }, texto);
+  // Un solo componente de etiqueta con 4 tonos: positivo, negativo, advertencia y neutro.
+  function pastilla(texto, tono) {
+    return el("span", { class: `etiqueta etiqueta--${tono}` }, texto);
   }
 
   function estadoPastilla(activo, femenino) {
     return activo
-      ? pastilla(femenino ? "Activa" : "Activo", "ok")
-      : pastilla(femenino ? "Inactiva" : "Inactivo", "inactiva");
+      ? pastilla(femenino ? "Activa" : "Activo", "positivo")
+      : pastilla(femenino ? "Inactiva" : "Inactivo", "neutro");
   }
 
   function vacio(id, texto) {
@@ -293,12 +294,13 @@
           el("span", {}, u.user.name))),
         el("td", {}, u.user.email),
         el("td", {}, celdaRol(u, yo)),
-        el("td", {}, u.isAdmin ? pastilla("Sí · principal", "principal") : el("span", { class: "texto-suave" }, "No")),
+        el("td", {}, u.isAdmin ? pastilla("Principal", "advertencia") : el("span", { class: "texto-suave" }, "No")),
         el("td", {}, estadoPastilla(u.isActive)));
       if (escribir) {
         const puedeDesactivar = u.isActive && !u.isAdmin && u.id !== yo;
         fila.append(el("td", { class: "acciones-col" }, puedeDesactivar
-          ? el("button", { class: "boton boton--suave", type: "button", onclick: () => desactivar(u) }, "Desactivar")
+          ? el("button", { class: "boton boton--texto boton--chico", type: "button", onclick: () => desactivar(u),
+              "aria-label": `Desactivar a ${u.user.name}` }, "Desactivar")
           : el("span", { class: "texto-suave" }, "—")));
       }
       return fila;
@@ -382,7 +384,7 @@
     $("cuentas-filas").replaceChildren(...visibles.map((c) => el("tr", { class: c.isActive ? "" : "fila-inactiva" },
       el("td", {}, el("span", { class: "cuenta" },
         el("span", { class: "cuenta__icono" }, iniciales(c.name)), el("span", {}, c.name))),
-      el("td", {}, pastilla(TIPOS_CUENTA[c.accountType] || c.accountType, "tipo")),
+      el("td", {}, pastilla(TIPOS_CUENTA[c.accountType] || c.accountType, "neutro")),
       el("td", {}, c.bankName || el("span", { class: "texto-suave" }, "—")),
       el("td", {}, referencia(c) || el("span", { class: "texto-suave" }, "—")),
       el("td", {}, estadoPastilla(c.isActive, true)))));
@@ -441,7 +443,7 @@
 
     $("conceptos-filas").replaceChildren(...visibles.map((c) => el("tr", { class: c.isActive ? "" : "fila-inactiva" },
       el("td", { class: "negrita" }, c.name),
-      el("td", {}, pastilla(TIPOS_CONCEPTO[c.conceptType], c.conceptType === "INCOME" ? "ingreso" : "egreso")),
+      el("td", {}, pastilla(TIPOS_CONCEPTO[c.conceptType], c.conceptType === "INCOME" ? "positivo" : "advertencia")),
       el("td", {}, estadoPastilla(c.isActive)))));
 
     vacio("conceptos-vacio", lista.length === 0
@@ -484,8 +486,8 @@
     const cuenta = estado.cuentaElegida;
     $("asignados-lista").replaceChildren(...estado.asignados.map((r) => el("li", { class: "asignado" },
       el("span", { class: "asignado__nombre" }, r.concept.name),
-      pastilla(TIPOS_CONCEPTO[r.concept.conceptType], r.concept.conceptType === "INCOME" ? "ingreso" : "egreso"),
-      escribir ? el("button", { class: "boton boton--suave", type: "button", onclick: () => quitar(r.concept) }, "Quitar") : null)));
+      pastilla(TIPOS_CONCEPTO[r.concept.conceptType], r.concept.conceptType === "INCOME" ? "positivo" : "advertencia"),
+      escribir ? el("button", { class: "boton boton--texto boton--chico", type: "button", onclick: () => quitar(r.concept) }, "Quitar") : null)));
 
     vacio("asignados-vacio", !cuenta
       ? "La empresa no tiene cuentas activas. Crea una en la sección Cuentas."
@@ -564,7 +566,7 @@
   }
 
   function celdaRol(usuario, yo) {
-    const texto = usuario.role ? pastilla(usuario.role.name, "activa") : el("span", { class: "texto-suave" }, "Sin rol");
+    const texto = usuario.role ? pastilla(usuario.role.name, "neutro") : el("span", { class: "texto-suave" }, "Sin rol");
     if (!puede("roles.write") || !estado.roles.length || !usuario.isActive) return texto;
     if (usuario.isAdmin) {
       return el("span", { class: "rol-fijo", title: "El administrador principal conserva el rol Administrador" }, texto);
@@ -573,7 +575,7 @@
 
     const selector = el("select", { class: "selector selector--chico", "aria-label": `Rol de ${usuario.user.name}` },
       estado.roles.map((r) => el("option", { value: r.id, selected: usuario.role && usuario.role.code === r.code }, r.name)));
-    const guardar = el("button", { class: "boton boton--suave", type: "button", hidden: true }, "Guardar");
+    const guardar = el("button", { class: "boton boton--secundario boton--chico", type: "button", hidden: true }, "Guardar");
     selector.addEventListener("change", () => {
       const actual = estado.roles.find((r) => r.id === selector.value);
       guardar.hidden = !!usuario.role && actual && actual.code === usuario.role.code;
@@ -663,7 +665,7 @@
       m.roles.map((r) => el("th", { class: `matriz__rol${editable(r) ? "" : " matriz__rol--fijo"}` },
         el("span", { class: "matriz__rol-nombre" }, r.name),
         el("span", { class: "matriz__codigo" }, r.code),
-        r.code === "ADMINISTRADOR" ? el("span", { class: "etiqueta etiqueta--tipo" }, "Solo lectura") : null))));
+        r.code === "ADMINISTRADOR" ? el("span", { class: "etiqueta etiqueta--neutro" }, "Solo lectura") : null))));
 
     const filas = [];
     for (const [grupo, codigos] of GRUPOS) {
@@ -691,7 +693,7 @@
         }
         return el("td", {}, total,
           pendiente(r) ? el("span", { class: "matriz__nota matriz__nota--pendiente" }, "Cambios sin guardar") : null,
-          el("button", { class: "boton boton--suave", type: "button", onclick: () => verVistaPrevia(r) }, "Vista previa y guardar"));
+          el("button", { class: "boton boton--secundario boton--chico", type: "button", onclick: () => verVistaPrevia(r) }, "Vista previa y guardar"));
       })));
   }
 
@@ -699,18 +701,22 @@
     const m = estado.matriz;
     const si = m.borrador[rol.code].has(codigo);
     const cambio = si !== m.activos[rol.code].has(codigo);
-    const casilla = el("input", {
-      type: "checkbox", checked: si, disabled: !editable(rol),
-      "aria-label": `${rol.name}: ${m.permisos.get(codigo).name}`,
-    });
+    const clase = `matriz__celda${si ? " matriz__celda--si" : ""}${cambio ? " matriz__celda--cambio" : ""}`;
+    const nombre = `${rol.name}: ${m.permisos.get(codigo).name}`;
+    if (!editable(rol)) {
+      // Solo lectura: ✓ o —, sin casilla deshabilitada.
+      return el("td", { class: clase },
+        el("span", { class: `matriz__lectura${si ? " matriz__lectura--si" : ""}`, role: "img",
+                     "aria-label": `${nombre}: ${si ? "sí" : "no"}` }, si ? "✓" : "—"));
+    }
+    const casilla = el("input", { type: "checkbox", checked: si, "aria-label": nombre });
     casilla.addEventListener("change", () => {
       if (casilla.checked) m.borrador[rol.code].add(codigo);
       else m.borrador[rol.code].delete(codigo);
       if (estado.columnaEnVista === rol.code) ocultarVistaPrevia();
       pintarMatriz();
     });
-    return el("td", { class: `matriz__celda${si ? " matriz__celda--si" : ""}${cambio ? " matriz__celda--cambio" : ""}` },
-      el("label", { class: "casilla" }, casilla, el("span", { class: "casilla__texto" }, si ? "Sí" : "No")));
+    return el("td", { class: clase }, el("label", { class: "casilla" }, casilla));
   }
 
   function entradaColumna(rol) {

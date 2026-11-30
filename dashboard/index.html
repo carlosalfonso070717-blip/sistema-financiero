@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-MX">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -94,13 +94,12 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
           Roles y permisos
         </a>
-        <p class="menu__grupo">Herramientas</p>
-        <a class="menu__item" href="/graphql" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6 3 12l5 6M16 6l5 6-5 6"/></svg>
-          GraphiQL
-        </a>
       </nav>
       <div class="lateral__pie">
+        <a class="enlace-dev" href="/graphql" target="_blank" rel="noopener" title="Consola GraphQL para desarrollo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6 3 12l5 6M16 6l5 6-5 6"/></svg>
+          GraphiQL · desarrollo
+        </a>
         <div class="perfil">
           <span id="usuario-iniciales" class="avatar" aria-hidden="true">·</span>
           <div class="perfil__datos">
@@ -116,50 +115,64 @@
     </aside>
 
     <div class="principal">
-      <!-- El período (y la empresa) lo comparten el dashboard financiero y las gráficas:
-           un solo formulario alimenta indicadores, tablas y gráficas. -->
-      <div id="barra-periodo" hidden>
-      <!-- Encabezado: empresa, moneda y período -->
-      <header class="encabezado">
-        <div>
-          <p class="encabezado__etiqueta">Empresa</p>
-          <h1 id="empresa-nombre" class="encabezado__nombre">—</h1>
-          <p class="encabezado__meta">
-            <span class="chip" id="moneda">MXN</span>
-            <span id="periodo-etiqueta" class="encabezado__periodo">Sin período consultado</span>
-          </p>
+      <!-- Barra de contexto fija: la misma en todas las vistas.
+           Izquierda: empresa (y, en las vistas financieras, moneda y período).
+           Derecha: controles del período. Un solo formulario alimenta indicadores, tablas y gráficas. -->
+      <div class="contexto" role="region" aria-label="Contexto de la sesión">
+        <span class="contexto__empresa">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M15 9h3a1 1 0 0 1 1 1v11M8 8h4M8 12h4M8 16h4"/></svg>
+          <span id="empresa-nombre" class="contexto__nombre" title="">—</span>
+        </span>
+        <div id="barra-periodo" class="contexto__periodo" hidden>
+          <span class="contexto__separador" aria-hidden="true"></span>
+          <span class="chip" id="moneda">MXN</span>
+          <span id="periodo-etiqueta" class="contexto__fechas">Sin período consultado</span>
+
+          <form id="form-periodo" class="controles" novalidate>
+            <label class="campo campo--compacto">
+              <span class="sr-only">Desde</span>
+              <input id="fecha-desde" type="date" required lang="es-MX" aria-label="Desde (fromDate)">
+            </label>
+            <span class="controles__guion" aria-hidden="true">–</span>
+            <label class="campo campo--compacto">
+              <span class="sr-only">Hasta</span>
+              <input id="fecha-hasta" type="date" required lang="es-MX" aria-label="Hasta (toDate)">
+            </label>
+            <button id="boton-actualizar" class="boton boton--primario" type="submit">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
+              Actualizar
+            </button>
+          </form>
+
+          <details class="rapidos">
+            <summary class="boton boton--secundario">
+              Períodos rápidos
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="rapidos__menu atajos" role="group" aria-label="Períodos de prueba">
+              <p class="rapidos__titulo">Datos de prueba</p>
+              <button type="button" class="rapidos__opcion" data-desde="2026-10-26" data-hasta="2026-10-30">
+                Control <span>26 oct – 30 oct 2026</span>
+              </button>
+              <button type="button" class="rapidos__opcion" data-desde="2026-11-01" data-hasta="2026-11-30">
+                Demo <span>1 nov – 30 nov 2026</span>
+              </button>
+            </div>
+          </details>
+
+          <p id="periodo-error" class="aviso aviso--error contexto__error" role="alert" hidden></p>
         </div>
-
-        <!-- Controles del período -->
-        <form id="form-periodo" class="controles" novalidate>
-          <span class="controles__icono" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-          </span>
-          <label class="campo campo--compacto">
-            <span>Desde</span>
-            <input id="fecha-desde" type="date" required aria-label="Desde (fromDate)">
-          </label>
-          <label class="campo campo--compacto">
-            <span>Hasta</span>
-            <input id="fecha-hasta" type="date" required aria-label="Hasta (toDate)">
-          </label>
-          <button id="boton-actualizar" class="boton boton--primario" type="submit">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>
-            Actualizar
-          </button>
-        </form>
-      </header>
-      <div class="atajos" role="group" aria-label="Períodos de prueba">
-        <span>Períodos de prueba:</span>
-        <button type="button" class="filtro" data-desde="2026-10-26" data-hasta="2026-10-30">Control · 26 al 30 oct</button>
-        <button type="button" class="filtro" data-desde="2026-11-01" data-hasta="2026-11-30">Demo · noviembre</button>
-      </div>
-      <p id="periodo-error" class="aviso aviso--error aviso--flotante" role="alert" hidden></p>
-
       </div>
 
       <!-- ================= Dashboard financiero (actividad 1) ================= -->
       <section id="seccion-financiero" class="seccion" data-seccion="financiero" hidden>
+      <header class="encabezado">
+        <div>
+          <p class="encabezado__etiqueta">Finanzas</p>
+          <h1 class="encabezado__nombre">Dashboard financiero</h1>
+          <p class="encabezado__periodo">Indicadores, riesgo y balance por cuenta del período seleccionado.</p>
+        </div>
+      </header>
       <!-- Carga, acceso denegado o error -->
       <section id="estado" class="estado" aria-live="polite" hidden></section>
 
@@ -169,7 +182,7 @@
         <article class="tarjeta tarjeta--heroe" id="tarjeta-final">
           <div class="tarjeta__cabeza">
             <p class="tarjeta__nombre">Saldo final</p>
-            <span class="pastilla pastilla--clara" id="final-estado">—</span>
+            <span class="etiqueta etiqueta--neutro" id="final-estado">—</span>
           </div>
           <p class="tarjeta__valor tarjeta__valor--heroe" id="ind-final">—</p>
           <p class="tarjeta__nota">Saldo inicial + profit del período</p>
@@ -225,7 +238,6 @@
             <h2 class="tarjeta__titulo">Estado de riesgo</h2>
           </div>
           <div class="riesgo">
-            <div class="riesgo__anillo" id="riesgo-anillo" role="img" aria-label="Cuentas en números rojos"></div>
             <div class="riesgo__datos">
               <div class="riesgo__item" id="riesgo-general">
                 <p class="riesgo__nombre">Saldo general</p>
@@ -234,7 +246,7 @@
               <div class="riesgo__item" id="riesgo-cuentas">
                 <p class="riesgo__nombre">Cuentas en números rojos</p>
                 <p class="riesgo__valor" id="riesgo-cuentas-valor">—</p>
-                <p class="riesgo__detalle" id="riesgo-cuentas-nombres"></p>
+                <ul class="riesgo__lista" id="riesgo-cuentas-nombres"></ul>
               </div>
             </div>
           </div>
@@ -292,17 +304,18 @@
 
       <!-- ================= Gráficas (Unidad III · Actividad 4) ================= -->
       <section id="seccion-graficas-cuenta" class="seccion" data-seccion="graficas-cuenta" hidden>
-        <div class="graficas">
-          <div class="graficas__barra">
-            <div>
-              <h2 class="graficas__titulo">Gráficas por cuenta</h2>
-              <p class="graficas__ayuda">Los puntos los calcula el servidor con <code>accountFinancialSeries</code>; la biblioteca solo los dibuja.</p>
-            </div>
-            <label class="campo campo--compacto">
-              <span>Cuenta</span>
-              <select id="gc-cuenta" class="selector" aria-label="Cuenta a graficar"></select>
-            </label>
+        <header class="encabezado">
+          <div>
+            <p class="encabezado__etiqueta">Gráficas</p>
+            <h1 class="encabezado__nombre">Por cuenta</h1>
+            <p class="encabezado__periodo">Los puntos los calcula el servidor con <code>accountFinancialSeries</code>; la biblioteca solo los dibuja.</p>
           </div>
+          <label class="campo campo--compacto">
+            <span>Cuenta</span>
+            <select id="gc-cuenta" class="selector" aria-label="Cuenta a graficar"></select>
+          </label>
+        </header>
+        <div class="graficas">
           <p class="aviso aviso--error" id="gc-error" role="alert" hidden></p>
 
           <article class="tarjeta tarjeta--chart">
@@ -337,13 +350,14 @@
       </section>
 
       <section id="seccion-graficas-empresa" class="seccion" data-seccion="graficas-empresa" hidden>
-        <div class="graficas">
-          <div class="graficas__barra">
-            <div>
-              <h2 class="graficas__titulo">Gráfica global de la empresa</h2>
-              <p class="graficas__ayuda">Todas las cuentas juntas. Puntos de <code>companyFinancialSeries</code>; indicadores de <code>generalBalance</code>.</p>
-            </div>
+        <header class="encabezado">
+          <div>
+            <p class="encabezado__etiqueta">Gráficas</p>
+            <h1 class="encabezado__nombre">Empresa</h1>
+            <p class="encabezado__periodo">Todas las cuentas juntas. Puntos de <code>companyFinancialSeries</code>; indicadores de <code>generalBalance</code>.</p>
           </div>
+        </header>
+        <div class="graficas">
           <p class="aviso aviso--error" id="ge-error" role="alert" hidden></p>
           <div class="indicadores" id="ge-indicadores"></div>
           <article class="tarjeta tarjeta--chart">
@@ -370,7 +384,7 @@
       <section id="seccion-usuarios" class="seccion" data-seccion="usuarios" hidden>
         <header class="encabezado">
           <div>
-            <p class="encabezado__etiqueta">Administración · <span data-empresa>—</span></p>
+            <p class="encabezado__etiqueta">Administración</p>
             <h1 class="encabezado__nombre">Usuarios</h1>
             <p class="encabezado__periodo">Membresías de la empresa: quién es, su rol y si sigue activo.</p>
           </div>
@@ -415,7 +429,7 @@
       <section id="seccion-cuentas" class="seccion" data-seccion="cuentas" hidden>
         <header class="encabezado">
           <div>
-            <p class="encabezado__etiqueta">Administración · <span data-empresa>—</span></p>
+            <p class="encabezado__etiqueta">Administración</p>
             <h1 class="encabezado__nombre">Cuentas</h1>
             <p class="encabezado__periodo">Dónde se guarda el dinero de la empresa.</p>
           </div>
@@ -466,7 +480,7 @@
       <section id="seccion-conceptos" class="seccion" data-seccion="conceptos" hidden>
         <header class="encabezado">
           <div>
-            <p class="encabezado__etiqueta">Administración · <span data-empresa>—</span></p>
+            <p class="encabezado__etiqueta">Administración</p>
             <h1 class="encabezado__nombre">Conceptos</h1>
             <p class="encabezado__periodo">Por qué entra o sale el dinero, y qué conceptos acepta cada cuenta.</p>
           </div>
@@ -523,7 +537,7 @@
       <section id="seccion-roles" class="seccion" data-seccion="roles" hidden>
         <header class="encabezado">
           <div>
-            <p class="encabezado__etiqueta">Administración · <span data-empresa>—</span></p>
+            <p class="encabezado__etiqueta">Administración</p>
             <h1 class="encabezado__nombre">Roles y permisos</h1>
             <p class="encabezado__periodo">¿Qué puede hacer cada puesto? Cada celda es una pareja (rol, permiso) de role_permissions.</p>
           </div>

@@ -171,6 +171,18 @@ function esNegativo(texto) {
   return String(texto).trim().startsWith("-") && !/^-0+(\.0+)?$/.test(String(texto).trim());
 }
 
+const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+function formatoPeriodo(desde, hasta) {
+  // "2026-10-26", "2026-10-30" -> "26 oct – 30 oct 2026" (sin Date: evita corrimientos de zona horaria).
+  const parte = (iso) => {
+    const [a, m, d] = String(iso).split("-");
+    return { a, texto: `${Number(d)} ${MESES_CORTOS[Number(m) - 1]}` };
+  };
+  const i = parte(desde), f = parte(hasta);
+  return i.a === f.a ? `${i.texto} – ${f.texto} ${f.a}` : `${i.texto} ${i.a} – ${f.texto} ${f.a}`;
+}
+
 function formatoFecha(iso) {
   // "2026-10-26" -> "26/10/2026" sin pasar por Date (evita corrimientos de zona horaria).
   const [a, m, d] = String(iso).split("-");
@@ -311,6 +323,7 @@ async function cargarEmpresa(sesion) {
     const datos = await graphql(QUERY_EMPRESA, { companyId: id }, sesion.token);
     if (datos.company) {
       $("empresa-nombre").textContent = datos.company.name;
+      $("empresa-nombre").title = datos.company.name;
       document.querySelectorAll("[data-empresa]").forEach((el) => { el.textContent = datos.company.name; });
     }
   } catch { /* se conserva el identificador visible */ }
@@ -343,7 +356,7 @@ function limpiarResultado() {
   $("detalle-filas").replaceChildren();
   $("grafica-flujo").replaceChildren();
   $("grafica-saldos").replaceChildren();
-  $("riesgo-anillo").replaceChildren();
+  $("riesgo-cuentas-nombres").replaceChildren();
   $("periodo-etiqueta").textContent = "Sin período consultado";
 }
 
@@ -455,8 +468,7 @@ function ponerDinero(id, texto) {
 function pintar(balance) {
   // El período y la moneda mostrados salen de la respuesta, no de los campos del formulario.
   $("moneda").textContent = balance.currency;
-  $("periodo-etiqueta").textContent =
-    `Del ${formatoFecha(balance.fromDate)} al ${formatoFecha(balance.toDate)}`;
+  $("periodo-etiqueta").textContent = formatoPeriodo(balance.fromDate, balance.toDate);
 
   // Indicadores generales
   ponerDinero("ind-inicial", balance.openingBalance);
@@ -467,7 +479,8 @@ function pintar(balance) {
   $("ind-ingresos").classList.remove("valor-negativo");
   $("ind-egresos").classList.remove("valor-negativo");
   $("tarjeta-final").classList.toggle("es-rojo", balance.isInRed);
-  $("final-estado").textContent = balance.isInRed ? "En números rojos" : "Sin números rojos";
+  $("final-estado").textContent = balance.isInRed ? "En números rojos" : "Al corriente";
+  $("final-estado").className = `etiqueta etiqueta--${balance.isInRed ? "negativo" : "positivo"}`;
 
   // Estado de riesgo: general en rojo y cuentas en rojo son dos preguntas distintas.
   const general = $("riesgo-general");
@@ -480,11 +493,25 @@ function pintar(balance) {
   $("riesgo-cuentas").classList.toggle("es-rojo", balance.accountsInRed > 0);
   $("riesgo-cuentas-valor").textContent =
     `${balance.accountsInRed} de ${balance.accounts.length} ${balance.accounts.length === 1 ? "cuenta" : "cuentas"}`;
-  $("riesgo-cuentas-nombres").textContent = cuentasRojas.length
-    ? `En rojo: ${cuentasRojas.map((a) => a.accountName).join(", ")}`
-    : "Ninguna cuenta tiene saldo final negativo.";
-
-  dibujarAnillo(balance.accountsInRed, balance.accounts.length);
+  // Lista de las cuentas en rojo con su saldo final (sustituye al anillo).
+  const lista = $("riesgo-cuentas-nombres");
+  if (cuentasRojas.length) {
+    lista.replaceChildren(...cuentasRojas.map((a) => {
+      const li = document.createElement("li");
+      const nombre = document.createElement("span");
+      nombre.textContent = a.accountName;
+      const monto = document.createElement("span");
+      monto.className = "riesgo__monto";
+      monto.textContent = formatoDinero(a.closingBalance);
+      li.append(nombre, monto);
+      return li;
+    }));
+  } else {
+    const li = document.createElement("li");
+    li.className = "riesgo__vacio";
+    li.textContent = "Ninguna cuenta tiene saldo final negativo.";
+    lista.replaceChildren(li);
+  }
   dibujarFlujo(balance.accounts);
   dibujarSaldos(balance.accounts);
 
@@ -529,7 +556,7 @@ function filaCuenta(cuenta) {
   caja.append(icono, texto);
   nombre.append(caja);
   const estado = document.createElement("td");
-  estado.append(cuenta.isActive ? etiqueta("Activa", "activa") : etiqueta("Inactiva", "inactiva"));
+  estado.append(cuenta.isActive ? etiqueta("Activa", "positivo") : etiqueta("Inactiva", "neutro"));
 
   const dinero = (valor, rojoSiNegativo) => {
     const td = celda(formatoDinero(valor), "num");
@@ -538,7 +565,7 @@ function filaCuenta(cuenta) {
   };
 
   const riesgo = document.createElement("td");
-  riesgo.append(cuenta.isInRed ? etiqueta("Números rojos", "rojo") : etiqueta("OK", "ok"));
+  riesgo.append(cuenta.isInRed ? etiqueta("En números rojos", "negativo") : etiqueta("Al corriente", "positivo"));
 
   tr.append(
     nombre,
@@ -580,23 +607,6 @@ function sinDatos(contenedor, mensaje) {
   p.className = "sin-datos";
   p.textContent = mensaje;
   contenedor.replaceChildren(p);
-}
-
-function dibujarAnillo(enRojo, total) {
-  const r = 52, c = 2 * Math.PI * r;
-  const fraccion = total ? enRojo / total : 0;
-  const anillo = svg("svg", { viewBox: "0 0 140 140" }, [
-    svg("circle", { cx: 70, cy: 70, r, fill: "none", stroke: "#ecfdf5", "stroke-width": 16 }),
-    svg("circle", {
-      cx: 70, cy: 70, r, fill: "none", stroke: "#b91c1c", "stroke-width": 16, "stroke-linecap": "round",
-      "stroke-dasharray": `${fraccion * c} ${c}`, transform: "rotate(-90 70 70)",
-      opacity: fraccion ? 1 : 0,
-    }),
-    texto(`${enRojo}/${total}`, { x: 70, y: 72, "text-anchor": "middle", "font-size": 26, "font-weight": 600, fill: "#0f172a" }),
-    texto("en rojo", { x: 70, y: 94, "text-anchor": "middle", "font-size": 12, "font-weight": 500, fill: "#64748b" }),
-  ]);
-  $("riesgo-anillo").replaceChildren(anillo);
-  $("riesgo-anillo").setAttribute("aria-label", `${enRojo} de ${total} cuentas en números rojos`);
 }
 
 function escalaBonita(maximo) {
@@ -750,6 +760,8 @@ $("form-periodo").addEventListener("submit", (evento) => {
 
 document.querySelectorAll(".atajos [data-desde]").forEach((boton) => {
   boton.addEventListener("click", () => {
+    const menu = boton.closest("details");
+    if (menu) menu.open = false;
     $("fecha-desde").value = boton.dataset.desde;
     $("fecha-hasta").value = boton.dataset.hasta;
     $("form-periodo").requestSubmit();

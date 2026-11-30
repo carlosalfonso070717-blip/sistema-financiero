@@ -699,7 +699,7 @@ Sin llave, cada envío sigue siendo un movimiento nuevo, como antes.
 - **Por cuenta** (`#/graficas-cuenta`).
 - **Empresa** (`#/graficas-empresa`).
 
-Las dos usan el mismo período del encabezado que el dashboard financiero: un solo formulario (Desde, Hasta y Actualizar) alimenta indicadores, tablas y gráficas. Los botones **Control · 26 al 30 oct** y **Demo · noviembre** ponen los períodos de prueba.
+Las dos usan el mismo período de la barra de contexto que el dashboard financiero: un solo formulario (fechas y Actualizar) alimenta indicadores, tablas y gráficas. El menú **Períodos rápidos** pone los períodos de prueba (Control: 26 oct – 30 oct 2026; Demo: 1 nov – 30 nov 2026).
 
 **Herramienta de visualización:** Chart.js 4.4.7 (licencia MIT), copiado en `dashboard/vendor/chart.umd.min.js` para que funcione sin internet. Chart.js solo dibuja: los puntos los calcula el backend.
 

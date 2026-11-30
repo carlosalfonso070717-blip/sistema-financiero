@@ -9,7 +9,7 @@
  * se convierten a Number solo para la posición del punto; las etiquetas, los
  * tooltips y las tablas usan el texto original con dos decimales.
  * Usa las utilidades de app.js: graphql, leerSesion, sesionVencida, cerrarSesion,
- * periodoElegido, formatoDinero, formatoFecha y esNegativo.
+ * periodoElegido, formatoDinero, formatoFecha, formatoPeriodo y esNegativo.
  */
 "use strict";
 
@@ -325,7 +325,7 @@
   }
 
   function pintarCuenta(serie, balance) {
-    const periodoTexto = `Del ${formatoFecha(serie.fromDate)} al ${formatoFecha(serie.toDate)}`;
+    const periodoTexto = formatoPeriodo(serie.fromDate, serie.toDate);
     texto("periodo-etiqueta", periodoTexto);
     texto("moneda", serie.currency);
     texto("gc-subtitulo", `${serie.accountName} · ${periodoTexto} · ${serie.currency} · un punto por día`);
@@ -355,7 +355,7 @@
     destruir("gcomp-canvas");
     const lista = general.accounts; // ya vienen en orden estable (accountId)
     texto("gcomp-subtitulo",
-      `Saldo inicial y saldo final de cada cuenta · del ${formatoFecha(general.fromDate)} al ${formatoFecha(general.toDate)} · ${general.currency}`);
+      `Saldo inicial y saldo final de cada cuenta · ${formatoPeriodo(general.fromDate, general.toDate)} · ${general.currency}`);
     if (!lista.length) {
       estado("gcomp-estado", "Sin cuentas para comparar.", "vacio");
       return;
@@ -469,7 +469,7 @@
   }
 
   function pintarEmpresa(serie, general) {
-    const periodoTexto = `Del ${formatoFecha(serie.fromDate)} al ${formatoFecha(serie.toDate)}`;
+    const periodoTexto = formatoPeriodo(serie.fromDate, serie.toDate);
     texto("periodo-etiqueta", periodoTexto);
     texto("moneda", serie.currency);
     texto("ge-subtitulo", `Todas las cuentas · ${periodoTexto} · ${serie.currency} · un punto por día`);
