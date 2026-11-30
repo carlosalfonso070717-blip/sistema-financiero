@@ -62,3 +62,67 @@ class GeneralBalance:
             accounts_in_red=r.accounts_in_red,
             accounts=[AccountBalance.from_result(a) for a in r.accounts],
         )
+
+
+# Unidad III · Actividad 4: series diarias para las gráficas.
+
+@strawberry.type
+class FinancialPoint:
+    date: date
+    total_income: Decimal
+    total_expense: Decimal
+    net: Decimal
+    balance: Decimal
+
+    @classmethod
+    def from_result(cls, p) -> "FinancialPoint":
+        return cls(date=p.date, total_income=p.total_income, total_expense=p.total_expense,
+                   net=p.net, balance=p.balance)
+
+
+@strawberry.type
+class AccountFinancialSeries:
+    account_id: strawberry.ID
+    account_name: str
+    currency: str
+    from_date: date
+    to_date: date
+    opening_balance: Decimal
+    closing_balance: Decimal
+    points: list[FinancialPoint]
+
+    @classmethod
+    def from_result(cls, r) -> "AccountFinancialSeries":
+        return cls(
+            account_id=strawberry.ID(r.account_id),
+            account_name=r.account_name,
+            currency=r.currency,
+            from_date=r.from_date,
+            to_date=r.to_date,
+            opening_balance=r.opening_balance,
+            closing_balance=r.closing_balance,
+            points=[FinancialPoint.from_result(p) for p in r.points],
+        )
+
+
+@strawberry.type
+class CompanyFinancialSeries:
+    company_id: strawberry.ID
+    currency: str
+    from_date: date
+    to_date: date
+    opening_balance: Decimal
+    closing_balance: Decimal
+    points: list[FinancialPoint]
+
+    @classmethod
+    def from_result(cls, r) -> "CompanyFinancialSeries":
+        return cls(
+            company_id=strawberry.ID(r.company_id),
+            currency=r.currency,
+            from_date=r.from_date,
+            to_date=r.to_date,
+            opening_balance=r.opening_balance,
+            closing_balance=r.closing_balance,
+            points=[FinancialPoint.from_result(p) for p in r.points],
+        )

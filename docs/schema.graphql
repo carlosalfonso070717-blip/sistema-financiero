@@ -37,6 +37,17 @@ type AccountConcept {
   concept: Concept!
 }
 
+type AccountFinancialSeries {
+  accountId: ID!
+  accountName: String!
+  currency: String!
+  fromDate: Date!
+  toDate: Date!
+  openingBalance: Decimal!
+  closingBalance: Decimal!
+  points: [FinancialPoint!]!
+}
+
 enum AccountType {
   DEBIT
   CREDIT
@@ -84,6 +95,16 @@ type Company {
   isActive: Boolean!
   createdAt: DateTime!
   updatedAt: DateTime!
+}
+
+type CompanyFinancialSeries {
+  companyId: ID!
+  currency: String!
+  fromDate: Date!
+  toDate: Date!
+  openingBalance: Decimal!
+  closingBalance: Decimal!
+  points: [FinancialPoint!]!
 }
 
 type CompanyUser {
@@ -197,6 +218,14 @@ scalar DateTime
 """Decimal (fixed-point)"""
 scalar Decimal
 
+type FinancialPoint {
+  date: Date!
+  totalIncome: Decimal!
+  totalExpense: Decimal!
+  net: Decimal!
+  balance: Decimal!
+}
+
 type GeneralBalance {
   companyId: ID!
   currency: String!
@@ -275,6 +304,8 @@ type Query {
   previewRolePermissions(input: SetRolePermissionsInput!): RolePermissionPlan
   accountBalance(accountId: ID!, fromDate: Date!, toDate: Date!): AccountBalance!
   generalBalance(fromDate: Date!, toDate: Date!): GeneralBalance!
+  accountFinancialSeries(accountId: ID!, fromDate: Date!, toDate: Date!): AccountFinancialSeries!
+  companyFinancialSeries(fromDate: Date!, toDate: Date!): CompanyFinancialSeries!
 }
 
 type Role {

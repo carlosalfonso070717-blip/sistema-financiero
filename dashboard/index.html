@@ -68,6 +68,15 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
           Dashboard financiero
         </a>
+        <p class="menu__grupo" data-grupo="graficas">Gráficas</p>
+        <a class="menu__item" href="#/graficas-cuenta" data-ruta="graficas-cuenta">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          Por cuenta
+        </a>
+        <a class="menu__item" href="#/graficas-empresa" data-ruta="graficas-empresa">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+          Empresa
+        </a>
         <p class="menu__grupo" data-grupo="administracion">Administración</p>
         <a class="menu__item" href="#/usuarios" data-ruta="usuarios">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a6 6 0 0 0-4-5.7"/></svg>
@@ -107,8 +116,9 @@
     </aside>
 
     <div class="principal">
-      <!-- ================= Dashboard financiero (actividad 1) ================= -->
-      <section id="seccion-financiero" class="seccion" data-seccion="financiero" hidden>
+      <!-- El período (y la empresa) lo comparten el dashboard financiero y las gráficas:
+           un solo formulario alimenta indicadores, tablas y gráficas. -->
+      <div id="barra-periodo" hidden>
       <!-- Encabezado: empresa, moneda y período -->
       <header class="encabezado">
         <div>
@@ -139,8 +149,17 @@
           </button>
         </form>
       </header>
+      <div class="atajos" role="group" aria-label="Períodos de prueba">
+        <span>Períodos de prueba:</span>
+        <button type="button" class="filtro" data-desde="2026-10-26" data-hasta="2026-10-30">Control · 26 al 30 oct</button>
+        <button type="button" class="filtro" data-desde="2026-11-01" data-hasta="2026-11-30">Demo · noviembre</button>
+      </div>
       <p id="periodo-error" class="aviso aviso--error aviso--flotante" role="alert" hidden></p>
 
+      </div>
+
+      <!-- ================= Dashboard financiero (actividad 1) ================= -->
+      <section id="seccion-financiero" class="seccion" data-seccion="financiero" hidden>
       <!-- Carga, acceso denegado o error -->
       <section id="estado" class="estado" aria-live="polite" hidden></section>
 
@@ -269,6 +288,80 @@
           </div>
         </article>
       </div>
+      </section>
+
+      <!-- ================= Gráficas (Unidad III · Actividad 4) ================= -->
+      <section id="seccion-graficas-cuenta" class="seccion" data-seccion="graficas-cuenta" hidden>
+        <div class="graficas">
+          <div class="graficas__barra">
+            <div>
+              <h2 class="graficas__titulo">Gráficas por cuenta</h2>
+              <p class="graficas__ayuda">Los puntos los calcula el servidor con <code>accountFinancialSeries</code>; la biblioteca solo los dibuja.</p>
+            </div>
+            <label class="campo campo--compacto">
+              <span>Cuenta</span>
+              <select id="gc-cuenta" class="selector" aria-label="Cuenta a graficar"></select>
+            </label>
+          </div>
+          <p class="aviso aviso--error" id="gc-error" role="alert" hidden></p>
+
+          <article class="tarjeta tarjeta--chart">
+            <div class="tarjeta__cabeza tarjeta__cabeza--chart">
+              <div>
+                <h2 class="tarjeta__titulo">¿Cómo se movió la cuenta y cómo cambió su saldo?</h2>
+                <p class="tarjeta__nota" id="gc-subtitulo">—</p>
+              </div>
+            </div>
+            <div class="cifras" id="gc-cifras"></div>
+            <p class="grafica-estado" id="gc-estado" hidden></p>
+            <div class="lienzo"><canvas id="gc-canvas" role="img" aria-label="Ingresos, egresos y saldo acumulado de la cuenta"></canvas></div>
+            <p class="comprobacion" id="gc-comprobacion" hidden></p>
+            <details class="datos-serie" id="gc-datos" hidden>
+              <summary>Ver los puntos de la serie</summary>
+              <div class="tabla-contenedor"><table class="tabla tabla--compacta"><thead><tr><th>Fecha</th><th class="num">Ingresos</th><th class="num">Egresos</th><th class="num">Net</th><th class="num">Saldo acumulado</th></tr></thead><tbody id="gc-filas"></tbody></table></div>
+            </details>
+          </article>
+
+          <article class="tarjeta tarjeta--chart">
+            <div class="tarjeta__cabeza tarjeta__cabeza--chart">
+              <div>
+                <h2 class="tarjeta__titulo">¿Qué cuentas concentran los saldos positivos o negativos?</h2>
+                <p class="tarjeta__nota" id="gcomp-subtitulo">—</p>
+              </div>
+            </div>
+            <p class="grafica-estado" id="gcomp-estado" hidden></p>
+            <div class="lienzo lienzo--horizontal" id="gcomp-lienzo"><canvas id="gcomp-canvas" role="img" aria-label="Saldo inicial y saldo final por cuenta"></canvas></div>
+            <p class="comprobacion" id="gcomp-comprobacion" hidden></p>
+          </article>
+        </div>
+      </section>
+
+      <section id="seccion-graficas-empresa" class="seccion" data-seccion="graficas-empresa" hidden>
+        <div class="graficas">
+          <div class="graficas__barra">
+            <div>
+              <h2 class="graficas__titulo">Gráfica global de la empresa</h2>
+              <p class="graficas__ayuda">Todas las cuentas juntas. Puntos de <code>companyFinancialSeries</code>; indicadores de <code>generalBalance</code>.</p>
+            </div>
+          </div>
+          <p class="aviso aviso--error" id="ge-error" role="alert" hidden></p>
+          <div class="indicadores" id="ge-indicadores"></div>
+          <article class="tarjeta tarjeta--chart">
+            <div class="tarjeta__cabeza tarjeta__cabeza--chart">
+              <div>
+                <h2 class="tarjeta__titulo">¿Cómo se comportó la empresa en conjunto?</h2>
+                <p class="tarjeta__nota" id="ge-subtitulo">—</p>
+              </div>
+            </div>
+            <p class="grafica-estado" id="ge-estado" hidden></p>
+            <div class="lienzo"><canvas id="ge-canvas" role="img" aria-label="Ingresos, egresos y saldo general acumulado"></canvas></div>
+            <p class="comprobacion" id="ge-comprobacion" hidden></p>
+            <details class="datos-serie" id="ge-datos" hidden>
+              <summary>Ver los puntos de la serie</summary>
+              <div class="tabla-contenedor"><table class="tabla tabla--compacta"><thead><tr><th>Fecha</th><th class="num">Ingresos</th><th class="num">Egresos</th><th class="num">Net</th><th class="num">Saldo acumulado</th></tr></thead><tbody id="ge-filas"></tbody></table></div>
+            </details>
+          </article>
+        </div>
       </section>
 
       <!-- ===================== Dashboard administrativo ===================== -->
@@ -550,7 +643,10 @@
 
   <div id="aviso-global" class="toast" role="status" hidden></div>
 
+  <!-- Chart.js 4.4.7 (MIT), copiado en el proyecto para funcionar sin internet. -->
+  <script src="vendor/chart.umd.min.js"></script>
   <script src="app.js"></script>
   <script src="admin.js"></script>
+  <script src="graficas.js"></script>
 </body>
 </html>

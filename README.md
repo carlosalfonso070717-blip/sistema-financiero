@@ -693,6 +693,74 @@ Sin llave, cada envío sigue siendo un movimiento nuevo, como antes.
 
 **Evidencias:** en `unidad3_actividad3/evidencias.md`, con las capturas en `unidad3_actividad3/capturas/`.
 
+## Unidad III · Actividad 4: visualización gráfica de información financiera
+
+**Cómo se abre:** en <http://localhost:8000/dashboard/>, menú **Gráficas**, con dos vistas:
+- **Por cuenta** (`#/graficas-cuenta`).
+- **Empresa** (`#/graficas-empresa`).
+
+Las dos usan el mismo período del encabezado que el dashboard financiero: un solo formulario (Desde, Hasta y Actualizar) alimenta indicadores, tablas y gráficas. Los botones **Control · 26 al 30 oct** y **Demo · noviembre** ponen los períodos de prueba.
+
+**Herramienta de visualización:** Chart.js 4.4.7 (licencia MIT), copiado en `dashboard/vendor/chart.umd.min.js` para que funcione sin internet. Chart.js solo dibuja: los puntos los calcula el backend.
+
+**Flujo:**
+
+```
+Dashboard (dashboard/graficas.js)
+  → GraphQL / Strawberry con Bearer token (accountFinancialSeries, companyFinancialSeries, generalBalance)
+    → reglas, permisos y balances (app/services/balance_service.py)
+      → SQLAlchemy (GROUP BY por día)
+        → base de datos
+```
+
+**Backend (contrato de la actividad):**
+- `accountFinancialSeries(accountId, fromDate, toDate)` y `companyFinancialSeries(fromDate, toDate)` devuelven `points { date totalIncome totalExpense net balance }`.
+- Cada día del período aparece una vez y en orden ascendente, aunque valga 0.00.
+- El primer saldo parte de `openingBalance` y cada punto suma el `net` del día, así que el último coincide con `closingBalance`.
+- Todo se calcula con `Decimal` y solo con movimientos activos, por `transactionDate`.
+- **Dónde se agrupa:** `_daily_totals` hace `GROUP BY DATE(transaction_date)` en la base.
+- **Dónde se valida el período:** `series_limits` exige `fromDate ≤ toDate` y un máximo de 366 días.
+- **Acceso:** token, `accounts.read` y `transactions.read`. La empresa sale del token, y una cuenta de otra empresa responde `ACCOUNT_NOT_FOUND` sin nombre ni importes. El rol CONSULTA ve las gráficas.
+
+**Gráficas:**
+
+| Vista | Gráfica | Pregunta que responde | Datos |
+| --- | --- | --- | --- |
+| Por cuenta | Barras de ingresos y egresos diarios + línea de saldo acumulado | ¿Cómo se movió la cuenta y cómo cambió su saldo? | `accountFinancialSeries` (se comprueba contra `accountBalance.closingBalance`) |
+| Por cuenta | Barras horizontales de saldo inicial y final por cuenta; las finales negativas en rojo | ¿Qué cuentas concentran los saldos positivos o negativos? | `generalBalance.accounts` (la suma de cierres se comprueba contra `generalBalance.closingBalance`) |
+| Empresa | Ingresos y egresos de todas las cuentas + saldo general acumulado, con los 7 indicadores de la actividad 1 | ¿Cómo se comportó la empresa en conjunto? | `companyFinancialSeries` y `generalBalance` |
+
+Detalles de presentación:
+- Los egresos llevan un patrón de rayas y el saldo es una línea con rombos, así que no se distinguen solo por el color.
+- Los tooltips muestran montos con dos decimales en MXN.
+- No hay animaciones.
+- Hay estados de carga, de error y de "sin movimientos".
+- Cada gráfica tiene la tabla de puntos en "Ver los puntos de la serie".
+
+**Datos:** ver `datos_demo.md`.
+
+```bash
+python scripts/preparar_balances.py --password Lab-Balances-1
+python scripts/preparar_matriz.py --password Lab-Balances-1
+python scripts/preparar_demo.py --password Lab-Balances-1
+python scripts/preparar_demo.py --password Lab-Balances-1 --reiniciar
+```
+
+1. `preparar_balances.py` carga los datos de control (G01 a G04).
+2. `preparar_matriz.py` crea los usuarios de la matriz.
+3. `preparar_demo.py` carga la empresa demo (4 cuentas, 6 conceptos y 58 movimientos en noviembre).
+4. Con `--reiniciar` restaura la empresa demo.
+
+**Usuarios demo** (contraseña: la que se indique al cargar): `admin@demo-graficas.com` (ADMINISTRADOR) y `consulta@demo-graficas.com` (CONSULTA).
+
+**Operaciones y variables:**
+- `SerieDeCuenta`, `SerieDeEmpresa` y `RegistrarMovimientoG10` están en `operaciones.graphql`.
+- Sus variables están en `variables/graficas/`.
+
+**Evidencias:** en `unidad3_actividad4/evidencias.md` (G01 a G10), con las capturas en `unidad3_actividad4/evidencias/`.
+
+**Pruebas:** `python -m unittest tests.test_graficas -v`.
+
 ## Pendiente
 
 Las mutations `createCompany` y `createCompanyAdmin` se exponen sin autenticación, ya que el administrador de plataforma todavía no existe como registro en el sistema. En una versión posterior quedarían protegidas por un rol de superusuario.

@@ -6,7 +6,12 @@ from strawberry.types import Info
 from app.graphql_api.auth import leer_actor
 
 from app.schemas.account import Account, AccountConcept, AccountType, Concept, ConceptType
-from app.schemas.balance import AccountBalance, GeneralBalance
+from app.schemas.balance import (
+    AccountBalance,
+    AccountFinancialSeries,
+    CompanyFinancialSeries,
+    GeneralBalance,
+)
 from app.schemas.company import Company
 from app.schemas.role import (
     Permission,
@@ -184,3 +189,30 @@ class Query:
             to_date=to_date,
         )
         return GeneralBalance.from_result(result)
+
+    # Unidad III · Actividad 4: series diarias para las gráficas.
+    # Mismo acceso que los balances: token, accounts.read y transactions.read.
+    @strawberry.field
+    def account_financial_series(
+        self, info: Info, account_id: strawberry.ID, from_date: date, to_date: date
+    ) -> AccountFinancialSeries:
+        result = balance_service.account_financial_series(
+            info.context.db,
+            actor_company_user_id=leer_actor(info),
+            account_id=account_id,
+            from_date=from_date,
+            to_date=to_date,
+        )
+        return AccountFinancialSeries.from_result(result)
+
+    @strawberry.field
+    def company_financial_series(
+        self, info: Info, from_date: date, to_date: date
+    ) -> CompanyFinancialSeries:
+        result = balance_service.company_financial_series(
+            info.context.db,
+            actor_company_user_id=leer_actor(info),
+            from_date=from_date,
+            to_date=to_date,
+        )
+        return CompanyFinancialSeries.from_result(result)

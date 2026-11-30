@@ -148,6 +148,7 @@ function cerrarSesion(mensaje) {
   $("usuario-iniciales").textContent = "·";
   permisosSesion = new Set();
   if (window.Admin) window.Admin.limpiar();
+  if (window.Graficas) window.Graficas.limpiar();
   document.querySelectorAll("[data-empresa]").forEach((el) => { el.textContent = "—"; });
   mostrarLogin(mensaje);
 }
@@ -208,11 +209,16 @@ function mostrarDashboard(sesion) {
 /* Navegación: dashboard financiero y administrativo                   */
 /* ------------------------------------------------------------------ */
 
-const RUTAS = ["financiero", "usuarios", "cuentas", "conceptos", "roles"];
+const RUTAS = ["financiero", "graficas-cuenta", "graficas-empresa", "usuarios", "cuentas", "conceptos", "roles"];
+
+// Secciones que usan el período del encabezado (un solo formulario para todas).
+const RUTAS_CON_PERIODO = ["financiero", "graficas-cuenta", "graficas-empresa"];
 
 // Cada sección del menú se dibuja solo si el rol de la sesión puede leerla.
 const PERMISOS_RUTA = {
   financiero: ["accounts.read", "transactions.read"],
+  "graficas-cuenta": ["accounts.read", "transactions.read"],
+  "graficas-empresa": ["accounts.read", "transactions.read"],
   usuarios: ["company.users.read"],
   cuentas: ["accounts.read"],
   conceptos: ["concepts.read"],
@@ -227,7 +233,10 @@ function aplicarMenu() {
   document.querySelectorAll(".menu__item[data-ruta]").forEach((enlace) => {
     enlace.hidden = !rutaPermitida(enlace.dataset.ruta);
   });
-  const grupos = { finanzas: ["financiero"], administracion: ["usuarios", "cuentas", "conceptos", "roles"] };
+  const grupos = {
+    finanzas: ["financiero"],
+    graficas: ["graficas-cuenta", "graficas-empresa"],
+    administracion: ["usuarios", "cuentas", "conceptos", "roles"] };
   for (const [grupo, rutas] of Object.entries(grupos)) {
     const titulo = document.querySelector(`.menu__grupo[data-grupo="${grupo}"]`);
     if (titulo) titulo.hidden = !rutas.some(rutaPermitida);
@@ -266,6 +275,7 @@ function mostrarRuta() {
     document.querySelectorAll("[data-seccion]").forEach((seccion) => {
       seccion.hidden = seccion.dataset.seccion !== "financiero";
     });
+    $("barra-periodo").hidden = true;
     limpiarResultado();
     mostrarEstado("denegado", "Sin secciones disponibles", "Tu rol no tiene permisos de lectura en este sistema.");
     return;
@@ -273,6 +283,7 @@ function mostrarRuta() {
   document.querySelectorAll("[data-seccion]").forEach((seccion) => {
     seccion.hidden = seccion.dataset.seccion !== ruta;
   });
+  $("barra-periodo").hidden = !RUTAS_CON_PERIODO.includes(ruta);
   document.querySelectorAll(".menu__item[data-ruta]").forEach((enlace) => {
     const activo = enlace.dataset.ruta === ruta;
     enlace.classList.toggle("menu__item--activo", activo);
@@ -280,7 +291,12 @@ function mostrarRuta() {
     else enlace.removeAttribute("aria-current");
   });
   window.scrollTo(0, 0);
+  cargarRuta(ruta);
+}
+
+function cargarRuta(ruta) {
   if (ruta === "financiero") consultarIndicadores();
+  else if (ruta.startsWith("graficas")) { if (window.Graficas) window.Graficas.cargar(ruta); }
   else if (window.Admin) window.Admin.cargar(ruta);
 }
 
@@ -349,6 +365,23 @@ function validarPeriodo(desde, hasta) {
   return null;
 }
 
+function periodoElegido() {
+  // Única lectura del período: la usan los indicadores y las gráficas.
+  // Devuelve null (y muestra el aviso) si el período no es válido; así no se llama al API.
+  const desde = $("fecha-desde").value;
+  const hasta = $("fecha-hasta").value;
+  const aviso = $("periodo-error");
+  const problema = validarPeriodo(desde, hasta);
+  if (problema) {
+    aviso.textContent = problema;
+    aviso.hidden = false;
+    return null;
+  }
+  aviso.hidden = true;
+  sessionStorage.setItem(CLAVE_PERIODO, JSON.stringify({ from: desde, to: hasta }));
+  return { from: desde, to: hasta };
+}
+
 /* ------------------------------------------------------------------ */
 /* Consulta y pintado                                                  */
 /* ------------------------------------------------------------------ */
@@ -362,20 +395,14 @@ async function consultarIndicadores() {
     return;
   }
 
-  const desde = $("fecha-desde").value;
-  const hasta = $("fecha-hasta").value;
-  const avisoPeriodo = $("periodo-error");
-  const problema = validarPeriodo(desde, hasta);
-  if (problema) {
+  const periodo = periodoElegido();
+  if (!periodo) {
     // No se llama al API con un período inválido.
-    avisoPeriodo.textContent = problema;
-    avisoPeriodo.hidden = false;
     limpiarResultado();
     $("estado").hidden = true;
     return;
   }
-  avisoPeriodo.hidden = true;
-  sessionStorage.setItem(CLAVE_PERIODO, JSON.stringify({ from: desde, to: hasta }));
+  const { from: desde, to: hasta } = periodo;
 
   const id = ++consultaActual;
   limpiarResultado();
@@ -716,7 +743,17 @@ $("form-login").addEventListener("submit", async (evento) => {
 
 $("form-periodo").addEventListener("submit", (evento) => {
   evento.preventDefault();
-  consultarIndicadores();
+  // Actualizar recarga la sección visible con el período del formulario.
+  const ruta = rutaActual();
+  if (ruta && RUTAS_CON_PERIODO.includes(ruta)) cargarRuta(ruta);
+});
+
+document.querySelectorAll(".atajos [data-desde]").forEach((boton) => {
+  boton.addEventListener("click", () => {
+    $("fecha-desde").value = boton.dataset.desde;
+    $("fecha-hasta").value = boton.dataset.hasta;
+    $("form-periodo").requestSubmit();
+  });
 });
 
 $("boton-salir").addEventListener("click", () => cerrarSesion("Cerraste sesión."));

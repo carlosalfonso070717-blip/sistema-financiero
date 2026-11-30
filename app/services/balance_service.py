@@ -186,3 +186,155 @@ def general_balance(db: Session, *, actor_company_user_id, from_date: date,
         to_date=to_date,
         accounts=_calculate(db, company_id, start, end),
     )
+
+
+# ---------------------------------------------------------------------------
+# Unidad III · Actividad 4: series diarias para las gráficas.
+#
+# accountBalance y generalBalance siguen siendo la referencia de los totales.
+# Las series agregan los movimientos por día (GROUP BY en la base) y recorren
+# el período en Python para que cada día aparezca una vez, aunque valga cero.
+# ---------------------------------------------------------------------------
+
+MAX_DIAS_SERIE = 366
+
+
+@dataclass
+class FinancialPointResult:
+    date: date
+    total_income: Decimal
+    total_expense: Decimal
+    balance: Decimal
+
+    @property
+    def net(self) -> Decimal:
+        return self.total_income - self.total_expense
+
+
+@dataclass
+class AccountFinancialSeriesResult:
+    account_id: str
+    account_name: str
+    from_date: date
+    to_date: date
+    opening_balance: Decimal
+    closing_balance: Decimal
+    points: list[FinancialPointResult]
+    currency: str = MONEDA
+
+
+@dataclass
+class CompanyFinancialSeriesResult:
+    company_id: str
+    from_date: date
+    to_date: date
+    opening_balance: Decimal
+    closing_balance: Decimal
+    points: list[FinancialPointResult]
+    currency: str = MONEDA
+
+
+def series_limits(from_date: date, to_date: date) -> tuple[datetime, datetime]:
+    """Mismo período que los balances, con un tope de días para no dibujar series enormes."""
+    start, end = period_limits(from_date, to_date)
+    if (to_date - from_date).days + 1 > MAX_DIAS_SERIE:
+        raise ValidationError(f"El período de una gráfica no puede pasar de {MAX_DIAS_SERIE} días.")
+    return start, end
+
+
+def _as_date(value) -> date:
+    # SQLite devuelve DATE() como texto 'YYYY-MM-DD'; MySQL devuelve un date.
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value)[:10])
+
+
+def _daily_totals(db: Session, company_id: str, start: datetime, end: datetime,
+                  account_id: str | None = None) -> dict[date, tuple[Decimal, Decimal]]:
+    """Ingresos y egresos activos de cada día del período, agrupados en la base."""
+    day = func.date(Transaction.transaction_date)
+    is_income = Transaction.transaction_type == TransactionType.INCOME
+    is_expense = Transaction.transaction_type == TransactionType.EXPENSE
+
+    def total(expr):
+        return type_coerce(func.sum(expr), Numeric(18, 2))
+
+    stmt = (
+        select(
+            day.label("dia"),
+            total(case((is_income, Transaction.amount), else_=0)).label("income"),
+            total(case((is_expense, Transaction.amount), else_=0)).label("expense"),
+        )
+        .join(Account, Account.id == Transaction.account_id)
+        .where(
+            Account.company_id == company_id,
+            Transaction.is_active.is_(True),
+            Transaction.transaction_date >= start,
+            Transaction.transaction_date < end,
+        )
+        .group_by(day)
+    )
+    if account_id is not None:
+        stmt = stmt.where(Transaction.account_id == account_id)
+    return {_as_date(r.dia): (_money(r.income), _money(r.expense)) for r in db.execute(stmt)}
+
+
+def _build_points(opening: Decimal, totals: dict, from_date: date,
+                  to_date: date) -> list[FinancialPointResult]:
+    """Un punto por día en orden ascendente; el saldo parte del inicial y suma el net del día."""
+    points, balance, day = [], opening, from_date
+    while day <= to_date:
+        income, expense = totals.get(day, (CERO, CERO))
+        balance = balance + income - expense
+        points.append(FinancialPointResult(day, income, expense, balance))
+        day += timedelta(days=1)
+    return points
+
+
+def account_financial_series(db: Session, *, actor_company_user_id, account_id,
+                             from_date: date, to_date: date) -> AccountFinancialSeriesResult:
+    company_id = _company_of_reader(db, actor_company_user_id)
+    start, end = series_limits(from_date, to_date)
+    try:
+        account_id = str(uuid.UUID(str(account_id)))
+    except ValueError:
+        raise AccountNotFound(CUENTA_NO_DISPONIBLE) from None
+
+    rows = _calculate(db, company_id, start, end, account_id=account_id)
+    if not rows:
+        # Inexistente o de otra empresa: el mismo error que accountBalance.
+        raise AccountNotFound(CUENTA_NO_DISPONIBLE)
+    account = rows[0]
+    points = _build_points(account.opening_balance,
+                           _daily_totals(db, company_id, start, end, account_id),
+                           from_date, to_date)
+    return AccountFinancialSeriesResult(
+        account_id=account.account_id,
+        account_name=account.account_name,
+        from_date=from_date,
+        to_date=to_date,
+        opening_balance=account.opening_balance,
+        closing_balance=account.closing_balance,
+        points=points,
+    )
+
+
+def company_financial_series(db: Session, *, actor_company_user_id, from_date: date,
+                             to_date: date) -> CompanyFinancialSeriesResult:
+    company_id = _company_of_reader(db, actor_company_user_id)
+    start, end = series_limits(from_date, to_date)
+    general = GeneralBalanceResult(company_id, from_date, to_date,
+                                   _calculate(db, company_id, start, end))
+    points = _build_points(general.opening_balance,
+                           _daily_totals(db, company_id, start, end),
+                           from_date, to_date)
+    return CompanyFinancialSeriesResult(
+        company_id=company_id,
+        from_date=from_date,
+        to_date=to_date,
+        opening_balance=general.opening_balance,
+        closing_balance=general.closing_balance,
+        points=points,
+    )

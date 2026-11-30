@@ -1,0 +1,10 @@
+{
+  "input": {
+    "accountId": "dfdf8c2f-d36d-4348-a684-40c8722d91bb",
+    "conceptId": "6aeb2691-f60c-4368-874c-5e7a69c7e107",
+    "transactionType": "INCOME",
+    "amount": "2500.00",
+    "transactionDate": "2026-11-20T18:00:00Z",
+    "shortDescription": "G10 venta registrada en la demostración"
+  }
+}

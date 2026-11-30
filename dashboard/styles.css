@@ -495,3 +495,66 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .vista-previa__datos { grid-template-columns: 1fr 1fr; }
 }
 .vista-previa__item ul strong { font-size: .92rem; font-weight: 800; }
+
+/* ============================================================ */
+/* Gráficas (Unidad III · Actividad 4)                           */
+/* ============================================================ */
+.atajos {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: -8px 32px 18px; color: var(--texto-suave); font-size: .85rem; font-weight: 600;
+}
+.graficas { display: flex; flex-direction: column; gap: 20px; padding: 0 32px 40px; }
+.graficas .tarjeta { grid-column: auto; }
+.graficas__barra { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.graficas__titulo { margin: 0; font-size: 1.35rem; font-weight: 800; }
+.graficas__ayuda { margin: 4px 0 0; color: var(--texto-medio); font-size: .9rem; }
+.graficas code, .indicador code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .82em;
+}
+.tarjeta__cabeza--chart { align-items: flex-start; }
+.tarjeta--chart .tarjeta__titulo { font-size: 1.2rem; }
+.tarjeta--chart .tarjeta__nota { margin-top: 4px; font-size: .9rem; color: var(--texto-medio); }
+.lienzo { position: relative; height: 400px; margin-top: 10px; }
+.lienzo--horizontal { height: 320px; }
+.grafica-estado {
+  margin: 10px 0 0; padding: 12px 16px; border-radius: 14px; background: var(--fondo);
+  color: var(--texto-medio); font-weight: 600;
+}
+.grafica-estado--vacio { background: #fff7e8; color: #8a5a00; }
+.grafica-estado--error { background: var(--rojo-suave); color: var(--rojo); }
+.comprobacion { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; font-weight: 600; }
+.comprobacion--ok { background: var(--ingreso-suave); color: #0f6b45; }
+.comprobacion--error { background: var(--rojo-suave); color: var(--rojo); }
+.cifras { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+.cifra { padding: 12px 16px; border-radius: 16px; background: var(--fondo); }
+.cifra p { margin: 0; color: var(--texto-medio); font-size: .85rem; font-weight: 700; }
+.cifra strong { display: block; margin-top: 2px; font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cifra--rojo { background: var(--rojo-suave); }
+.cifra--rojo strong { color: var(--rojo); }
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.indicador {
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 18px; padding: 14px 16px;
+  box-shadow: var(--sombra); min-width: 0;
+}
+.indicador__nombre { margin: 0; color: var(--texto-medio); font-size: .85rem; font-weight: 700; }
+.indicador__valor { display: block; margin: 4px 0; font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.indicador code { color: var(--texto-suave); }
+.indicador--texto .indicador__valor { font-size: 1.02rem; }
+.indicador--ingreso .indicador__valor { color: #15803d; }
+.indicador--egreso .indicador__valor { color: #c2410c; }
+.indicador--final { background: var(--morado-suave); }
+.indicador--ok .indicador__valor { color: #0f6b45; }
+.indicador--rojo { background: var(--rojo-suave); }
+.indicador--rojo .indicador__valor { color: var(--rojo); }
+.datos-serie { margin-top: 12px; }
+.datos-serie summary { cursor: pointer; color: var(--morado-osc); font-weight: 700; }
+.tabla--compacta td { padding: 8px 14px; }
+.selector--cuenta, #gc-cuenta { min-width: 220px; }
+@media (max-width: 900px) {
+  .cifras { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 620px) {
+  .graficas { padding: 0 16px 32px; }
+  .atajos { margin: -4px 16px 14px; }
+  .lienzo { height: 320px; }
+}

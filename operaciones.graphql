@@ -305,3 +305,72 @@ query ListaDelRol($roleId: ID!) {
     }
   }
 }
+
+# ---------------------------------------------------------------------------
+# Unidad III · Actividad 4 · Series para las gráficas
+# Headers: { "Authorization": "Bearer <token>" } (rol con accounts.read y transactions.read).
+# Variables en variables/graficas/ (las escribe scripts/preparar_demo.py).
+# ---------------------------------------------------------------------------
+
+# Serie de una cuenta: un punto por día · g01_banco.json, g02_caja.json, g03_ahorro.json,
+# demo_banco.json, demo_tarjeta.json, demo_inversion.json o g09_cuenta_ajena.json
+query SerieDeCuenta($accountId: ID!, $from: Date!, $to: Date!) {
+  accountFinancialSeries(accountId: $accountId, fromDate: $from, toDate: $to) {
+    accountId
+    accountName
+    currency
+    fromDate
+    toDate
+    openingBalance
+    closingBalance
+    points {
+      date
+      totalIncome
+      totalExpense
+      net
+      balance
+    }
+  }
+  accountBalance(accountId: $accountId, fromDate: $from, toDate: $to) {
+    closingBalance
+  }
+}
+
+# Serie global de la empresa del token · periodo_control.json o periodo_demo.json
+query SerieDeEmpresa($from: Date!, $to: Date!) {
+  companyFinancialSeries(fromDate: $from, toDate: $to) {
+    companyId
+    currency
+    fromDate
+    toDate
+    openingBalance
+    closingBalance
+    points {
+      date
+      totalIncome
+      totalExpense
+      net
+      balance
+    }
+  }
+  generalBalance(fromDate: $from, toDate: $to) {
+    openingBalance
+    closingBalance
+    accounts {
+      accountName
+      openingBalance
+      closingBalance
+      isInRed
+    }
+  }
+}
+
+# G10: un movimiento nuevo en la empresa demo · g10_registrar.json
+mutation RegistrarMovimientoG10($input: CreateTransactionInput!) {
+  createTransaction(input: $input) {
+    id
+    amount
+    transactionType
+    transactionDate
+  }
+}
