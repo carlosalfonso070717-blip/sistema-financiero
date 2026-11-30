@@ -51,15 +51,16 @@
     }`;
 
   const CLAVE_CUENTA = "dashboard.graficas.cuenta";
+  // Misma paleta semántica que styles.css (:root).
   const COLORES = {
-    ingreso: "#15803d",
-    egreso: "#c2410c",
-    saldo: "#4338ca",
-    rojo: "#dc2626",
+    ingreso: "#047857",   // positivo
+    egreso: "#b45309",    // advertencia
+    saldo: "#0f4c81",     // primario
+    rojo: "#b91c1c",      // negativo
     inicial: "#94a3b8",
-    rejilla: "#e7e5f0",
+    rejilla: "#e2e8f0",
     cero: "#475569",
-    texto: "#3f3b5b",
+    texto: "#475569",
   };
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -166,8 +167,8 @@
 
   function configurarChart() {
     if (!window.Chart || configurarChart.hecho) return;
-    Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
-    Chart.defaults.font.size = 13;
+    Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
+    Chart.defaults.font.size = 12;
     Chart.defaults.color = COLORES.texto;
     Chart.defaults.animation = false; // sin animaciones: se comparan valores, no efectos
     configurarChart.hecho = true;
@@ -175,7 +176,7 @@
 
   function ejeDinero(titulo, extra = {}) {
     return {
-      title: { display: true, text: titulo, font: { weight: "700" } },
+      title: { display: true, text: titulo, font: { weight: "600" } },
       ticks: { callback: (v) => etiquetaEje(v) },
       grid: { color: (ctx) => (ctx.tick && ctx.tick.value === 0 ? COLORES.cero : COLORES.rejilla),
               lineWidth: (ctx) => (ctx.tick && ctx.tick.value === 0 ? 1.5 : 1) },
@@ -234,7 +235,7 @@
           },
         },
         scales: {
-          x: { title: { display: true, text: "Día del período (UTC)", font: { weight: "700" } },
+          x: { title: { display: true, text: "Día del período (UTC)", font: { weight: "600" } },
                grid: { display: false } },
           // Un solo eje en MXN para barras y línea: el cero es el mismo para todo,
           // así un saldo negativo se ve debajo de la línea del cero.
@@ -406,7 +407,7 @@
         },
         scales: {
           x: ejeDinero("Saldo (MXN)"),
-          y: { grid: { display: false }, ticks: { font: { weight: "700" } } },
+          y: { grid: { display: false }, ticks: { font: { weight: "600" } } },
         },
       },
     });

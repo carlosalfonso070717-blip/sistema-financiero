@@ -586,14 +586,14 @@ function dibujarAnillo(enRojo, total) {
   const r = 52, c = 2 * Math.PI * r;
   const fraccion = total ? enRojo / total : 0;
   const anillo = svg("svg", { viewBox: "0 0 140 140" }, [
-    svg("circle", { cx: 70, cy: 70, r, fill: "none", stroke: "#e3f7ee", "stroke-width": 16 }),
+    svg("circle", { cx: 70, cy: 70, r, fill: "none", stroke: "#ecfdf5", "stroke-width": 16 }),
     svg("circle", {
-      cx: 70, cy: 70, r, fill: "none", stroke: "#e5484d", "stroke-width": 16, "stroke-linecap": "round",
+      cx: 70, cy: 70, r, fill: "none", stroke: "#b91c1c", "stroke-width": 16, "stroke-linecap": "round",
       "stroke-dasharray": `${fraccion * c} ${c}`, transform: "rotate(-90 70 70)",
       opacity: fraccion ? 1 : 0,
     }),
-    texto(`${enRojo}/${total}`, { x: 70, y: 72, "text-anchor": "middle", "font-size": 26, "font-weight": 800, fill: "#17142b" }),
-    texto("en rojo", { x: 70, y: 94, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "#8a86a3" }),
+    texto(`${enRojo}/${total}`, { x: 70, y: 72, "text-anchor": "middle", "font-size": 26, "font-weight": 600, fill: "#0f172a" }),
+    texto("en rojo", { x: 70, y: 94, "text-anchor": "middle", "font-size": 12, "font-weight": 500, fill: "#64748b" }),
   ]);
   $("riesgo-anillo").replaceChildren(anillo);
   $("riesgo-anillo").setAttribute("aria-label", `${enRojo} de ${total} cuentas en números rojos`);
@@ -625,15 +625,15 @@ function dibujarFlujo(cuentas) {
   for (let i = 0; i <= 4; i++) {
     const v = (tope / 4) * i;
     elementos.push(
-      svg("line", { x1: izq, x2: ancho - 6, y1: y(v), y2: y(v), stroke: "#ece9f6", "stroke-dasharray": i ? "4 6" : "0" }),
-      texto(etiquetaEje(v), { x: izq - 10, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#8a86a3", "font-weight": 600 }),
+      svg("line", { x1: izq, x2: ancho - 6, y1: y(v), y2: y(v), stroke: "#e2e8f0", "stroke-dasharray": i ? "4 6" : "0" }),
+      texto(etiquetaEje(v), { x: izq - 10, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#64748b", "font-weight": 500 }),
     );
   }
   cuentas.forEach((c, i) => {
     const centro = izq + grupo * i + grupo / 2;
     const pares = [
-      [Number(c.totalIncome), "#7c5cfc", c.totalIncome, "Ingresos"],
-      [Number(c.totalExpense), "#c9bdfe", c.totalExpense, "Egresos"],
+      [Number(c.totalIncome), "#047857", c.totalIncome, "Ingresos"],
+      [Number(c.totalExpense), "#b45309", c.totalExpense, "Egresos"],
     ];
     pares.forEach(([v, color, original, tipo], j) => {
       const x = centro + (j === 0 ? -barra - 3 : 3);
@@ -645,7 +645,7 @@ function dibujarFlujo(cuentas) {
       elementos.push(rect);
     });
     elementos.push(texto(c.accountName, {
-      x: centro, y: alto - 12, "text-anchor": "middle", "font-size": 12, fill: "#5e5a78", "font-weight": 700,
+      x: centro, y: alto - 12, "text-anchor": "middle", "font-size": 12, fill: "#475569", "font-weight": 600,
     }));
   });
   contenedor.replaceChildren(svg("svg", {
