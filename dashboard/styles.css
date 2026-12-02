@@ -106,39 +106,94 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radio-control);
   background: var(--texto); color: #fff; font-size: 18px;
 }
-.logo--grande .logo__icono { background: #fff; color: var(--morado-osc); }
-.logo--grande .logo__texto { color: #fff; }
 
 /* ------------------------------------------------------------ */
 /* Login                                                         */
 /* ------------------------------------------------------------ */
-.login { min-height: 100vh; display: grid; grid-template-columns: 1.05fr 1fr; }
-.login__marca {
-  position: relative; overflow: hidden; padding: 48px 56px; color: #fff;
-  background: var(--primario);
-  display: flex; flex-direction: column; gap: 18px;
-}
-.login__lema { margin: 56px 0 0; font-size: 24px; line-height: 1.15; max-width: 420px; font-weight: 600; }
-.login__sublema { margin: 0; max-width: 420px; color: rgba(255,255,255,.82); font-size: 15px; }
-.login__decoracion { position: relative; flex: 1; min-height: 220px; }
-.burbuja { position: absolute; border-radius: 50%; background: rgba(255,255,255,.12); }
-.burbuja--1 { width: 340px; height: 340px; right: -90px; bottom: -120px; }
-.burbuja--2 { width: 180px; height: 180px; left: -40px; bottom: 40px; background: rgba(255,255,255,.08); }
-.tarjeta-demo {
-  position: absolute; left: 40px; bottom: 70px; width: 260px; padding: 20px 22px; border-radius: var(--radio);
-  background: rgba(255,255,255,.16); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.25);
-  display: flex; flex-direction: column; gap: 10px;
-}
-.tarjeta-demo__etiqueta { font-weight: 600; font-size: 14px; color: rgba(255,255,255,.85); }
-.tarjeta-demo__barra { height: 14px; border-radius: 8px; background: rgba(255,255,255,.55); }
-.tarjeta-demo__barra--corta { width: 55%; background: rgba(255,255,255,.3); }
+.login { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
 
-.login__panel { display: grid; place-items: center; padding: 40px 24px; }
-.login__card { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 16px; }
-.login__titulo { margin: 0; font-size: 24px; font-weight: 600; }
-.login__ayuda { margin: 0 0 6px; color: var(--texto-suave); }
-.login__extra summary { cursor: pointer; color: var(--texto-medio); font-size: 14px; font-weight: 600; margin-bottom: 10px; }
-.login__pie { margin: 6px 0 0; text-align: center; color: var(--texto-suave); font-size: 12px; }
+/* Panel institucional: azul sólido con una retícula muy tenue, sin decoraciones. */
+.login__marca {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+  padding: 48px 56px; color: #fff;
+  background-color: var(--primario);
+  background-image:
+    linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+.logo--grande .logo__icono { background: #fff; color: var(--primario); }
+.logo--grande .logo__texto { color: #fff; font-size: 15px; }
+.login__mensaje { max-width: 440px; }
+.login__antetitulo {
+  margin: 0 0 12px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: rgba(255,255,255,.75);
+}
+.login__lema { margin: 0 0 28px; font-size: 24px; line-height: 1.3; font-weight: 600; }
+.login__puntos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.login__puntos li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,.85); }
+.login__puntos strong { color: #fff; font-weight: 600; }
+.login__puntos svg {
+  width: 32px; height: 32px; padding: 7px; flex: none; border-radius: var(--radio-control);
+  background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); color: #fff;
+}
+.login__legal { margin: 0; font-size: 12px; color: rgba(255,255,255,.7); }
+
+/* Formulario en tarjeta */
+.login__panel {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+  padding: 40px 24px; background: var(--fondo);
+}
+.login__card {
+  width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 18px;
+  padding: 36px 36px 28px; background: var(--superficie);
+  border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+.login__encabezado { display: flex; flex-direction: column; gap: 6px; margin-bottom: 4px; }
+.login__logo-movil { display: none; margin-bottom: 12px; }
+.login__logo-movil .logo__icono { background: var(--primario); }
+.login__logo-movil .logo__texto { font-size: 15px; }
+.login__titulo { margin: 0; font-size: 24px; font-weight: 600; color: var(--texto); }
+.login__ayuda { margin: 0; color: var(--texto-medio); font-size: 14px; }
+
+.campo--login { font-size: 14px; font-weight: 500; color: var(--texto); }
+.campo__control {
+  position: relative; display: flex; align-items: center;
+  height: 40px; border: 1px solid #cbd5e1; border-radius: var(--radio-control); background: #fff;
+  transition: border-color .15s, box-shadow .15s;
+}
+.campo__control:hover { border-color: #94a3b8; }
+.campo__control:focus-within { border-color: var(--primario); box-shadow: var(--foco); }
+.campo__control > svg { width: 18px; height: 18px; margin: 0 0 0 12px; color: var(--texto-suave); }
+.campo--login .campo__control input {
+  flex: 1; min-width: 0; height: 100%; padding: 0 12px 0 10px; border: none; background: transparent;
+  font: inherit; font-size: 15px; font-weight: 400; color: var(--texto); box-shadow: none;
+}
+.campo--login .campo__control input:focus { outline: none; box-shadow: none; }
+.campo--login .campo__control input::placeholder { color: #94a3b8; }
+.campo__accion {
+  height: 28px; margin-right: 6px; padding: 0 10px; border: none; border-radius: var(--radio-etiqueta);
+  background: transparent; color: var(--primario); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.campo__accion:hover { background: var(--primario-suave); }
+.campo__accion:focus-visible { outline: none; box-shadow: var(--foco); }
+
+.login__extra { font-size: 14px; }
+.login__extra summary {
+  cursor: pointer; color: var(--primario); font-weight: 500; list-style: none; width: fit-content;
+}
+.login__extra summary::-webkit-details-marker { display: none; }
+.login__extra summary:hover { text-decoration: underline; }
+.login__extra[open] summary { margin-bottom: 12px; }
+
+.boton--grande { height: 40px; font-size: 15px; }
+
+.login__seguridad {
+  display: flex; align-items: center; gap: 8px; margin: 0; padding-top: 16px;
+  border-top: 1px solid var(--borde); color: var(--texto-medio); font-size: 12px;
+}
+.login__seguridad svg { width: 14px; height: 14px; color: var(--ingreso); }
+.login__pie { margin: 0; text-align: center; color: var(--texto-medio); font-size: 12px; }
 
 /* ------------------------------------------------------------ */
 /* Estructura de la app                                          */
@@ -333,8 +388,9 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .tarjeta--heroe, .tarjeta--riesgo, .tarjeta--grafica, .tarjeta--grafica-chica, .tarjeta--tabla { grid-column: span 12; }
 }
 @media (max-width: 900px) {
-  .login { grid-template-columns: 1fr; }
+  .login { grid-template-columns: minmax(0, 1fr); }
   .login__marca { display: none; }
+  .login__logo-movil { display: flex; }
   .app { grid-template-columns: minmax(0, 1fr); background: var(--fondo); }
   .lateral { min-width: 0; }
   .menu { min-width: 0; }
@@ -645,4 +701,9 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .contexto__separador { display: none; }
   .controles { flex-wrap: wrap; }
   .enlace-dev { display: none; }
+}
+
+@media (max-width: 480px) {
+  .login__panel { padding: 24px 16px; justify-content: flex-start; }
+  .login__card { padding: 28px 20px 22px; }
 }
