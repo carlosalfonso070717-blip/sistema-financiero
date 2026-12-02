@@ -707,3 +707,193 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
   .login__panel { padding: 24px 16px; justify-content: flex-start; }
   .login__card { padding: 28px 20px 22px; }
 }
+
+
+/* ============================================================ */
+/* Tema oscuro de las interfaces internas                        */
+/* Navegación superior en píldoras, tarjetas oscuras y acento    */
+/* lima. El login conserva su estilo claro.                      */
+/* ============================================================ */
+.app, .dialogo {
+  --fondo: #0e1013;
+  --fondo-suave: #1d2126;
+  --superficie: #16191d;
+  --borde: #262b31;
+  --texto: #f1f3f5;          /* 15.9:1 sobre tarjeta */
+  --texto-medio: #a9b0b8;    /* 8.1:1 */
+  --texto-suave: #8a929b;    /* 5.6:1 */
+  --primario: #c6f432;       /* acento lima; texto oscuro encima 14.9:1 */
+  --primario-hover: #d4fa5c;
+  --primario-suave: rgba(198, 244, 50, 0.12);
+  /* Alias heredados: se redefinen aquí para que también tomen el acento. */
+  --morado: var(--primario);
+  --morado-osc: var(--primario);
+  --morado-suave: var(--primario-suave);
+  --morado-claro: #4b535c;
+  --ingreso: #c6f432;
+  --ingreso-suave: rgba(198, 244, 50, 0.10);
+  --egreso: #fbbf24;
+  --egreso-suave: rgba(251, 191, 36, 0.12);
+  --advertencia: #fbbf24;
+  --advertencia-suave: rgba(251, 191, 36, 0.12);
+  --rojo: #f87171;
+  --rojo-suave: rgba(248, 113, 113, 0.12);
+  --radio: 20px;
+  --radio-control: 12px;
+  --radio-etiqueta: 999px;
+  --sombra: none;
+  --foco: 0 0 0 3px rgba(198, 244, 50, 0.35);
+  color-scheme: dark;
+}
+body:has(#vista-dashboard:not([hidden])) { background: #0e1013; }
+.app { display: block; min-height: 100vh; background: var(--fondo); color: var(--texto); }
+
+/* --- Barra superior: logo, navegación en píldoras y perfil --- */
+.app .barra-superior {
+  position: sticky; top: 0; z-index: 30; height: auto; width: 100%;
+  display: flex; flex-direction: row; align-items: center; gap: 16px;
+  padding: 14px 28px; background: rgba(14, 16, 19, 0.92); backdrop-filter: blur(8px);
+  border: none; border-bottom: 1px solid var(--borde);
+}
+.app .barra-superior > .logo {
+  flex: none; padding: 6px 16px 6px 6px; border-radius: 999px;
+  background: var(--superficie); border: 1px solid var(--borde); font-size: 15px;
+}
+.app .logo__icono { background: var(--primario); color: #0e1013; border-radius: 999px; width: 32px; height: 32px; font-size: 15px; }
+.app .menu {
+  flex: 1 1 auto; min-width: 0; flex-direction: row; justify-content: center; gap: 2px;
+  margin: 0 auto; padding: 5px; width: fit-content; max-width: 100%; overflow-x: auto;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 999px; scrollbar-width: none;
+}
+.app .menu::-webkit-scrollbar { display: none; }
+.app .menu__grupo { display: none !important; }
+.app .menu__item {
+  width: auto; flex: none; gap: 8px; padding: 9px 14px; border-radius: 999px;
+  font-size: 14px; font-weight: 500; color: var(--texto-medio);
+}
+.app .menu .menu__item svg { display: none; }
+.app .menu__item:hover { background: var(--fondo-suave); color: var(--texto); }
+.app .menu__item--activo, .app .menu__item--activo:hover { background: var(--primario); color: #0e1013; }
+.app .lateral__pie { flex: none; margin: 0; flex-direction: row; align-items: center; gap: 8px; }
+.app .enlace-dev {
+  width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 999px;
+  border: 1px solid var(--borde); background: var(--superficie); color: var(--texto-medio);
+  font-size: 0; gap: 0;
+}
+.app .enlace-dev svg { width: 18px; height: 18px; }
+.app .enlace-dev:hover { background: var(--fondo-suave); color: var(--texto); }
+.app .perfil {
+  display: flex; padding: 4px 14px 4px 4px; border-radius: 999px;
+  background: var(--superficie); border: 1px solid var(--borde); max-width: 200px;
+}
+.app .perfil__correo { display: none; }
+.app .avatar { background: var(--primario); color: #0e1013; }
+.app #boton-salir {
+  width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 999px;
+  background: var(--superficie); border: 1px solid var(--borde); color: var(--texto-medio);
+  font-size: 0; gap: 0;
+}
+.app #boton-salir svg { width: 18px; height: 18px; }
+.app #boton-salir:hover { color: var(--rojo); background: var(--fondo-suave); }
+
+/* --- Contexto (empresa y período) como barra redondeada --- */
+.app .contexto {
+  position: static; margin: 20px 28px 0; padding: 10px 12px 10px 18px; min-height: 0;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio);
+}
+.app .chip { background: var(--primario-suave); color: var(--primario); border-radius: 999px; }
+
+/* --- Encabezados grandes con saludo --- */
+.app .encabezado { padding: 28px 28px 20px; }
+.app .encabezado__nombre { font-size: 32px; font-weight: 500; letter-spacing: -0.01em; }
+.app .encabezado__saludo { margin: 2px 0 0; font-size: 16px; color: var(--texto-medio); }
+.app .encabezado__saludo:empty { display: none; }
+.app .encabezado__etiqueta { color: var(--texto-suave); }
+
+/* --- Rejilla y tarjetas --- */
+.app .rejilla, .app .graficas, .app .admin { padding-left: 28px; padding-right: 28px; }
+.app .rejilla { gap: 20px; }
+.app .tarjeta, .app .conteos, .app .indicador, .app .estado {
+  background: var(--superficie); border: 1px solid var(--borde); box-shadow: none;
+}
+.app .tarjeta { border-radius: var(--radio); }
+.app .tarjeta__nombre { color: var(--texto-medio); font-weight: 500; }
+.app .tarjeta__valor { font-size: 24px; font-weight: 500; }
+.app .tarjeta__valor--heroe { font-size: 32px; }
+.app .tarjeta--heroe { border-top: 1px solid var(--borde); background: linear-gradient(160deg, rgba(198,244,50,.10), var(--superficie) 55%); }
+.app .tarjeta--heroe.es-rojo { background: linear-gradient(160deg, rgba(248,113,113,.12), var(--superficie) 55%); }
+.app .icono-redondo {
+  width: 40px; height: 40px; border-radius: 999px;
+  background: var(--fondo-suave); color: var(--primario); border: 1px solid var(--borde);
+}
+.app .icono-redondo--egreso { color: var(--egreso); }
+.app .riesgo__item { border-radius: 14px; }
+.app .riesgo__lista li { border-top-color: var(--borde); }
+
+/* --- Controles --- */
+.app .campo input, .app .selector, .app .buscador, .app .campo--compacto input,
+.dialogo .campo input, .dialogo .selector {
+  background: var(--fondo-suave); border: 1px solid var(--borde); color: var(--texto);
+}
+.app .buscador input { color: var(--texto); }
+.app .buscador, .app .selector, .app .campo--compacto input { border-radius: 999px; }
+.app .boton, .dialogo .boton { border-radius: 999px; }
+.app .boton--primario, .dialogo .boton--primario { background: var(--primario); color: #0e1013; }
+.app .boton--primario:hover:not(:disabled), .dialogo .boton--primario:hover:not(:disabled) { background: var(--primario-hover); }
+.app .boton--secundario, .dialogo .boton--secundario { background: transparent; color: var(--texto); border-color: #3a4048; }
+.app .boton--secundario:hover:not(:disabled), .dialogo .boton--secundario:hover:not(:disabled) { background: var(--fondo-suave); border-color: #4b535c; }
+.app .boton--texto:hover:not(:disabled) { color: var(--primario); background: var(--primario-suave); }
+.dialogo .boton--peligro { background: #dc2626; color: #fff; }
+.app .filtros { background: var(--fondo-suave); border-color: var(--borde); border-radius: 999px; padding: 3px; gap: 2px; }
+.app .filtro { border: none; border-radius: 999px; height: 30px; color: var(--texto-medio); }
+.app .filtro--activo, .app .filtro--activo:hover { background: var(--primario); color: #0e1013; }
+.app .interruptor input, .app .casilla input { accent-color: var(--primario); }
+.app .rapidos__menu { background: var(--superficie); border-color: var(--borde); box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+
+/* --- Tablas --- */
+.app .tabla th { background: transparent; color: var(--texto-suave); border-color: var(--borde); }
+.app .tabla td { border-color: var(--borde); color: var(--texto); }
+.app .tabla tbody tr:hover td { background: var(--fondo-suave); }
+.app .tabla tr.es-rojo td { background: rgba(248,113,113,.06); }
+.app .cuenta__icono { background: var(--fondo-suave); color: var(--primario); border-color: var(--borde); border-radius: 999px; }
+
+/* --- Etiquetas --- */
+.app .etiqueta { border-radius: 999px; }
+.app .etiqueta--positivo { background: var(--ingreso-suave); color: var(--primario); border-color: rgba(198,244,50,.25); }
+.app .etiqueta--negativo { background: var(--rojo-suave); color: var(--rojo); border-color: rgba(248,113,113,.3); }
+.app .etiqueta--advertencia { background: var(--advertencia-suave); color: var(--advertencia); border-color: rgba(251,191,36,.3); }
+.app .etiqueta--neutro { background: var(--fondo-suave); color: var(--texto-medio); border-color: var(--borde); }
+
+/* --- Matriz, avisos, gráficas y diálogos --- */
+.app .matriz thead th { background: var(--superficie); }
+.app .matriz tbody td:nth-child(2), .app .matriz tfoot td:nth-child(2), .app .matriz__rol--fijo { background: var(--fondo-suave) !important; }
+.app .matriz tbody tr:not(.matriz__grupo):hover td, .app .matriz tbody tr:not(.matriz__grupo):hover th { background: #1a1e23; }
+.app .aviso--info { background: var(--primario-suave); color: var(--texto); }
+.app .aviso--info strong { color: var(--primario); }
+.app .estado--denegado, .app .aviso--lectura { background: var(--advertencia-suave); color: var(--advertencia); border-color: rgba(251,191,36,.3); }
+.app .estado--error { background: var(--rojo-suave); color: var(--rojo); border-color: rgba(248,113,113,.3); }
+.app .comprobacion--ok { background: var(--ingreso-suave); color: var(--primario); }
+.app .grafica-estado--vacio { background: var(--advertencia-suave); color: var(--advertencia); }
+.app .saldo-fila__pista { background: var(--fondo-suave); }
+.app .saldo-fila__cero { background: #4b535c; }
+.app .indicador { border-radius: 16px; }
+.app .indicador--final { background: var(--primario-suave); }
+.app code { color: var(--texto-medio); }
+.dialogo { background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); border-radius: var(--radio); }
+.dialogo::backdrop { background: rgba(0, 0, 0, 0.6); }
+.dialogo .campo { color: var(--texto-medio); }
+.app .vacio { background: var(--fondo-suave); border-color: var(--borde); }
+
+@media (max-width: 1360px) {
+  .app .barra-superior { flex-wrap: wrap; }
+  .app .menu { order: 3; flex-basis: 100%; justify-content: flex-start; }
+  .app .lateral__pie { margin-left: auto; }
+}
+@media (max-width: 620px) {
+  .app .barra-superior { padding: 12px 16px; }
+  .app .perfil, .app .enlace-dev { display: none; }
+  .app .contexto { margin: 12px 16px 0; }
+  .app .encabezado { padding: 20px 16px 16px; }
+  .app .rejilla, .app .graficas, .app .admin { padding-left: 16px; padding-right: 16px; }
+  .app .encabezado__nombre { font-size: 26px; }
+}
