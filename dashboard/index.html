@@ -8,94 +8,92 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    // Tema guardado (claro u oscuro) antes de pintar la página, para evitar un parpadeo.
+    try { document.documentElement.dataset.tema = localStorage.getItem("dashboard.tema") || "oscuro"; }
+    catch { document.documentElement.dataset.tema = "oscuro"; }
+  </script>
 </head>
 <body>
 
   <!-- ===================== Inicio de sesión ===================== -->
   <main id="vista-login" class="login" hidden>
-    <!-- Panel institucional (solo en pantallas anchas) -->
-    <section class="login__marca" aria-hidden="true">
-      <div class="logo logo--grande">
-        <span class="logo__icono">S</span>
-        <span class="logo__texto">Sistema General de Ingresos</span>
-      </div>
-
-      <div class="login__mensaje">
-        <p class="login__antetitulo">Plataforma financiera empresarial</p>
-        <h2 class="login__lema">Control financiero claro, seguro y en un solo lugar.</h2>
-        <ul class="login__puntos">
-          <li>
-            <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-            <span><strong>Balances e indicadores</strong> calculados por el servidor para el período que elijas.</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
-            <span><strong>Gráficas diarias</strong> por cuenta y de toda la empresa.</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
-            <span><strong>Acceso por roles y permisos</strong>, con sesión protegida por token.</span>
-          </li>
-        </ul>
-      </div>
-
-      <p class="login__legal">© 2026 Sistema General de Ingresos · Uso interno</p>
-    </section>
-
-    <!-- Formulario -->
-    <section class="login__panel">
-      <form id="form-login" class="login__card" novalidate>
-        <div class="login__encabezado">
-          <div class="logo login__logo-movil" aria-hidden="true"><span class="logo__icono">S</span><span class="logo__texto">Sistema General de Ingresos</span></div>
-          <h1 class="login__titulo">Iniciar sesión</h1>
-          <p class="login__ayuda">Ingresa con tu cuenta de la empresa para acceder al panel.</p>
+    <div class="login__marco">
+      <!-- Panel del formulario -->
+      <section class="login__panel">
+        <div class="logo login__logo">
+          <span class="logo__icono">S</span>
+          <span class="logo__texto">Sistema General<br>de Ingresos</span>
         </div>
 
-        <label class="campo campo--login">
-          <span>Correo electrónico</span>
-          <span class="campo__control">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-            <input id="login-email" type="email" autocomplete="username" placeholder="nombre@empresa.com" required>
-          </span>
-        </label>
+        <form id="form-login" class="login__card" novalidate>
+          <div class="login__avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          </div>
+          <h1 class="login__titulo">Iniciar sesión</h1>
 
-        <label class="campo campo--login">
-          <span>Contraseña</span>
-          <span class="campo__control">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-            <input id="login-password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
-            <button id="login-ver" class="campo__accion" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button>
-          </span>
-        </label>
-
-        <details class="login__extra">
-          <summary>¿Tu usuario pertenece a varias empresas?</summary>
           <label class="campo campo--login">
-            <span>ID de la empresa</span>
+            <span class="sr-only">Correo electrónico</span>
             <span class="campo__control">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M15 9h3a1 1 0 0 1 1 1v11M8 8h4M8 12h4M8 16h4"/></svg>
-              <input id="login-company" type="text" autocomplete="off" placeholder="Solo si tienes acceso a más de una">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+              <input id="login-email" type="email" autocomplete="username" placeholder="Correo electrónico" required>
             </span>
           </label>
-        </details>
 
-        <p id="login-error" class="aviso aviso--error" role="alert" hidden></p>
-        <button id="login-boton" class="boton boton--primario boton--ancho boton--grande" type="submit">Iniciar sesión</button>
+          <label class="campo campo--login">
+            <span class="sr-only">Contraseña</span>
+            <span class="campo__control">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <input id="login-password" type="password" autocomplete="current-password" placeholder="Contraseña" required>
+              <button id="login-ver" class="campo__accion" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button>
+            </span>
+          </label>
 
-        <p class="login__seguridad">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-          Acceso protegido con token. La sesión se cierra sola a los 30 minutos.
-        </p>
-      </form>
-      <p class="login__pie">¿Problemas para entrar? Contacta al administrador de tu empresa.</p>
-    </section>
+          <details class="login__extra">
+            <summary>¿Tu usuario pertenece a varias empresas?</summary>
+            <label class="campo campo--login">
+              <span class="sr-only">ID de la empresa</span>
+              <span class="campo__control">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M15 9h3a1 1 0 0 1 1 1v11M8 8h4M8 12h4M8 16h4"/></svg>
+                <input id="login-company" type="text" autocomplete="off" placeholder="ID de la empresa">
+              </span>
+            </label>
+          </details>
+
+          <p id="login-error" class="aviso aviso--error" role="alert" hidden></p>
+          <button id="login-boton" class="boton boton--primario boton--ancho boton--grande login__boton" type="submit">Iniciar sesión</button>
+
+          <p class="login__seguridad">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            Sesión protegida · expira a los 30 minutos
+          </p>
+        </form>
+
+        <p class="login__pie">¿Problemas para entrar? Contacta al administrador de tu empresa.</p>
+      </section>
+
+      <!-- Panel de bienvenida: ilustración hecha con degradados en CSS -->
+      <section class="login__arte" aria-hidden="true">
+        <div class="login__nav">
+          <span>Balances</span><span>Gráficas</span><span>Permisos</span>
+          <span class="login__nav-pill">Acceso interno</span>
+        </div>
+        <div class="login__onda login__onda--1"></div>
+        <div class="login__onda login__onda--2"></div>
+        <div class="login__onda login__onda--3"></div>
+        <div class="login__bienvenida">
+          <h2>Bienvenido.</h2>
+          <p>Balances, gráficas y permisos de tu empresa en un solo lugar.</p>
+        </div>
+      </section>
+    </div>
   </main>
 
   <!-- ========================= Dashboard ========================= -->
   <div id="vista-dashboard" class="app" hidden>
 
     <!-- Barra lateral -->
-    <aside class="lateral barra-superior">
+    <aside class="lateral">
       <div class="logo"><span class="logo__icono">S</span><span class="logo__texto">Ingresos</span></div>
       <nav class="menu" aria-label="Secciones">
         <p class="menu__grupo" data-grupo="finanzas">Finanzas</p>
@@ -135,6 +133,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6 3 12l5 6M16 6l5 6-5 6"/></svg>
           GraphiQL · desarrollo
         </a>
+        <button id="tema-boton" class="tema-toggle" type="button" aria-pressed="false" title="Cambiar entre modo claro y oscuro">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <span class="tema-toggle__texto">Modo oscuro</span>
+          <span class="tema-toggle__pista" aria-hidden="true"></span>
+        </button>
         <div class="perfil">
           <span id="usuario-iniciales" class="avatar" aria-hidden="true">·</span>
           <div class="perfil__datos">
