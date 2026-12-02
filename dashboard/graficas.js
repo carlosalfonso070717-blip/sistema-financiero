@@ -53,14 +53,14 @@
   const CLAVE_CUENTA = "dashboard.graficas.cuenta";
   // Misma paleta semántica que styles.css (:root).
   const COLORES = {
-    ingreso: "#047857",   // positivo
-    egreso: "#b45309",    // advertencia
-    saldo: "#0f4c81",     // primario
-    rojo: "#b91c1c",      // negativo
-    inicial: "#94a3b8",
-    rejilla: "#e2e8f0",
-    cero: "#475569",
-    texto: "#475569",
+    ingreso: "#c6f432",   // acento
+    egreso: "#f59e0b",    // ámbar, con rayas
+    saldo: "#f1f3f5",     // línea clara sobre fondo oscuro
+    rojo: "#f87171",      // negativo
+    inicial: "#6b7280",
+    rejilla: "#262b31",
+    cero: "#a9b0b8",
+    texto: "#a9b0b8",
   };
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 

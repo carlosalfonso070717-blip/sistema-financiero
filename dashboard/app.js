@@ -220,6 +220,12 @@ function mostrarDashboard(sesion) {
   $("usuario-nombre").textContent = usuario.name || "";
   $("usuario-correo").textContent = usuario.email || "";
   $("usuario-iniciales").textContent = iniciales(usuario.name || usuario.email || "");
+  const hora = new Date().getHours();
+  const saludo = hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
+  const nombre = String(usuario.name || "").trim().split(/\s+/)[0];
+  document.querySelectorAll("[data-saludo]").forEach((el) => {
+    el.textContent = nombre ? `${saludo}, ${nombre}` : saludo;
+  });
   const periodo = leerPeriodoGuardado();
   $("fecha-desde").value = periodo.from;
   $("fecha-hasta").value = periodo.to;
@@ -645,15 +651,15 @@ function dibujarFlujo(cuentas) {
   for (let i = 0; i <= 4; i++) {
     const v = (tope / 4) * i;
     elementos.push(
-      svg("line", { x1: izq, x2: ancho - 6, y1: y(v), y2: y(v), stroke: "#e2e8f0", "stroke-dasharray": i ? "4 6" : "0" }),
-      texto(etiquetaEje(v), { x: izq - 10, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#64748b", "font-weight": 500 }),
+      svg("line", { x1: izq, x2: ancho - 6, y1: y(v), y2: y(v), stroke: "#262b31", "stroke-dasharray": i ? "4 6" : "0" }),
+      texto(etiquetaEje(v), { x: izq - 10, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#8a929b", "font-weight": 500 }),
     );
   }
   cuentas.forEach((c, i) => {
     const centro = izq + grupo * i + grupo / 2;
     const pares = [
-      [Number(c.totalIncome), "#047857", c.totalIncome, "Ingresos"],
-      [Number(c.totalExpense), "#b45309", c.totalExpense, "Egresos"],
+      [Number(c.totalIncome), "#c6f432", c.totalIncome, "Ingresos"],
+      [Number(c.totalExpense), "#f59e0b", c.totalExpense, "Egresos"],
     ];
     pares.forEach(([v, color, original, tipo], j) => {
       const x = centro + (j === 0 ? -barra - 3 : 3);
@@ -665,7 +671,7 @@ function dibujarFlujo(cuentas) {
       elementos.push(rect);
     });
     elementos.push(texto(c.accountName, {
-      x: centro, y: alto - 12, "text-anchor": "middle", "font-size": 12, fill: "#475569", "font-weight": 600,
+      x: centro, y: alto - 12, "text-anchor": "middle", "font-size": 12, fill: "#a9b0b8", "font-weight": 600,
     }));
   });
   contenedor.replaceChildren(svg("svg", {
