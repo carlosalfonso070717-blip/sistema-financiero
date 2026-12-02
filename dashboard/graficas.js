@@ -52,16 +52,18 @@
 
   const CLAVE_CUENTA = "dashboard.graficas.cuenta";
   // Misma paleta semántica que styles.css (:root).
-  const COLORES = {
-    ingreso: "#c6f432",   // acento
-    egreso: "#f59e0b",    // ámbar, con rayas
-    saldo: "#f1f3f5",     // línea clara sobre fondo oscuro
-    rojo: "#f87171",      // negativo
-    inicial: "#6b7280",
-    rejilla: "#262b31",
-    cero: "#a9b0b8",
-    texto: "#a9b0b8",
+  // Paletas para el tema claro y el oscuro (html[data-tema]).
+  const PALETAS = {
+    oscuro: {
+      ingreso: "#c6f432", egreso: "#f59e0b", saldo: "#f1f3f5", rojo: "#f87171",
+      inicial: "#6b7280", rejilla: "#262b31", cero: "#a9b0b8", texto: "#a9b0b8",
+    },
+    claro: {
+      ingreso: "#4d7c0f", egreso: "#d97706", saldo: "#0f1720", rojo: "#dc2626",
+      inicial: "#94a3b8", rejilla: "#e2e6ea", cero: "#4a5560", texto: "#4a5560",
+    },
   };
+  let COLORES = PALETAS.oscuro;
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
   let cuentas = null; // se cargan una vez por sesión
@@ -166,12 +168,13 @@
   /* -------------------------------------------------------------- */
 
   function configurarChart() {
-    if (!window.Chart || configurarChart.hecho) return;
+    if (!window.Chart) return;
+    // La paleta sigue al tema activo; se vuelve a leer en cada dibujo.
+    COLORES = PALETAS[document.documentElement.dataset.tema === "claro" ? "claro" : "oscuro"];
     Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
     Chart.defaults.font.size = 12;
     Chart.defaults.color = COLORES.texto;
     Chart.defaults.animation = false; // sin animaciones: se comparan valores, no efectos
-    configurarChart.hecho = true;
   }
 
   function ejeDinero(titulo, extra = {}) {

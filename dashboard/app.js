@@ -605,6 +605,13 @@ function filaCuenta(cuenta) {
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+function paletaSvg() {
+  // Colores de las gráficas SVG según el tema activo.
+  return document.documentElement.dataset.tema === "claro"
+    ? { ingreso: "#4d7c0f", egreso: "#d97706", rejilla: "#e2e6ea", suave: "#5f6b76", medio: "#4a5560" }
+    : { ingreso: "#c6f432", egreso: "#f59e0b", rejilla: "#262b31", suave: "#8a929b", medio: "#a9b0b8" };
+}
+
 function svg(nombre, atributos = {}, hijos = []) {
   const el = document.createElementNS(SVG_NS, nombre);
   for (const [k, v] of Object.entries(atributos)) el.setAttribute(k, v);
@@ -651,15 +658,15 @@ function dibujarFlujo(cuentas) {
   for (let i = 0; i <= 4; i++) {
     const v = (tope / 4) * i;
     elementos.push(
-      svg("line", { x1: izq, x2: ancho - 6, y1: y(v), y2: y(v), stroke: "#262b31", "stroke-dasharray": i ? "4 6" : "0" }),
-      texto(etiquetaEje(v), { x: izq - 10, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "#8a929b", "font-weight": 500 }),
+      svg("line", { x1: izq, x2: ancho - 6, y1: y(v), y2: y(v), stroke: paletaSvg().rejilla, "stroke-dasharray": i ? "4 6" : "0" }),
+      texto(etiquetaEje(v), { x: izq - 10, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: paletaSvg().suave, "font-weight": 500 }),
     );
   }
   cuentas.forEach((c, i) => {
     const centro = izq + grupo * i + grupo / 2;
     const pares = [
-      [Number(c.totalIncome), "#c6f432", c.totalIncome, "Ingresos"],
-      [Number(c.totalExpense), "#f59e0b", c.totalExpense, "Egresos"],
+      [Number(c.totalIncome), paletaSvg().ingreso, c.totalIncome, "Ingresos"],
+      [Number(c.totalExpense), paletaSvg().egreso, c.totalExpense, "Egresos"],
     ];
     pares.forEach(([v, color, original, tipo], j) => {
       const x = centro + (j === 0 ? -barra - 3 : 3);
@@ -671,7 +678,7 @@ function dibujarFlujo(cuentas) {
       elementos.push(rect);
     });
     elementos.push(texto(c.accountName, {
-      x: centro, y: alto - 12, "text-anchor": "middle", "font-size": 12, fill: "#a9b0b8", "font-weight": 600,
+      x: centro, y: alto - 12, "text-anchor": "middle", "font-size": 12, fill: paletaSvg().medio, "font-weight": 600,
     }));
   });
   contenedor.replaceChildren(svg("svg", {
@@ -791,6 +798,24 @@ document.querySelectorAll(".atajos [data-desde]").forEach((boton) => {
 });
 
 $("boton-salir").addEventListener("click", () => cerrarSesion("Cerraste sesión."));
+
+/* Tema claro / oscuro de las interfaces internas (se recuerda en este navegador). */
+function aplicarTema(tema) {
+  document.documentElement.dataset.tema = tema;
+  try { localStorage.setItem("dashboard.tema", tema); } catch { /* sin almacenamiento: solo esta vista */ }
+  const boton = $("tema-boton");
+  boton.setAttribute("aria-pressed", String(tema === "oscuro"));
+  boton.title = tema === "oscuro" ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
+}
+
+aplicarTema(document.documentElement.dataset.tema === "claro" ? "claro" : "oscuro");
+
+$("tema-boton").addEventListener("click", () => {
+  aplicarTema(document.documentElement.dataset.tema === "oscuro" ? "claro" : "oscuro");
+  // Las gráficas se vuelven a dibujar con la paleta del tema nuevo.
+  const ruta = rutaActual();
+  if (ruta && !$("vista-dashboard").hidden) cargarRuta(ruta);
+});
 
 /* Arranque: si ya hay una sesión vigente en esta pestaña, entra directo. */
 (function iniciar() {
