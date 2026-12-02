@@ -947,3 +947,52 @@ html[data-tema="oscuro"] .app .saldo-fila__monto[style*="255, 255, 255"] { color
   .app .rejilla, .app .graficas, .app .admin { padding-left: 16px; padding-right: 16px; }
   .app .encabezado__nombre { font-size: 26px; }
 }
+
+
+/* ============================================================ */
+/* Menú lateral colapsable (escritorio)                          */
+/* Muestra solo los íconos; al pasar el cursor, o al navegar con */
+/* el teclado (:focus-visible), se despliega sobre el contenido. */
+/* ============================================================ */
+@media (min-width: 901px) {
+  .app {
+    grid-template-columns: 76px minmax(0, 1fr);
+    background: linear-gradient(90deg, var(--superficie) 0 75px, var(--borde) 75px 76px, var(--fondo) 76px);
+  }
+  .app .lateral {
+    position: sticky; top: 0; z-index: 40; width: 76px; height: 100vh;
+    padding: 20px 14px; overflow: hidden; overflow-y: auto; scrollbar-width: none;
+    transition: width .18s ease, box-shadow .18s ease;
+  }
+  .app .lateral::-webkit-scrollbar { display: none; }
+  .app .lateral:hover, .app .lateral:has(:focus-visible) {
+    width: 264px; box-shadow: 12px 0 32px rgba(0, 0, 0, 0.18);
+  }
+  .app .lateral * { white-space: nowrap; }
+
+  /* Cada fila conserva el ícono en el mismo lugar; el texto queda recortado al colapsar. */
+  .app .lateral > .logo { width: 100%; overflow: hidden; padding: 6px; }
+  .app .lateral .logo__icono, .app .lateral .avatar, .app .lateral svg { flex: none; }
+  .app .menu__item, .app .enlace-dev, .app .tema-toggle, .app .perfil { overflow: hidden; }
+  .app .menu__item { padding: 10px 15px; }
+  .app .enlace-dev { padding: 8px 15px; }
+  .app .tema-toggle { padding: 0 6px 0 14px; }
+  .app .perfil { padding: 4px; }
+
+  /* Al colapsar, el texto de las filas no ocupa lugar (los íconos tienen tamaño fijo). */
+  .app .lateral:not(:hover):not(:has(:focus-visible)) .menu__item,
+  .app .lateral:not(:hover):not(:has(:focus-visible)) .enlace-dev { font-size: 0; gap: 0; }
+
+  /* Títulos de grupo: invisibles al colapsar (conservan su alto para que nada salte). */
+  .app .menu__grupo { opacity: 0; transition: opacity .12s ease; }
+  .app .lateral:hover .menu__grupo, .app .lateral:has(:focus-visible) .menu__grupo { opacity: 1; }
+  .app .lateral .logo__texto, .app .lateral .perfil__datos, .app .tema-toggle__texto,
+  .app .tema-toggle__pista { opacity: 0; transition: opacity .12s ease; }
+  .app .lateral:hover .logo__texto, .app .lateral:has(:focus-visible) .logo__texto,
+  .app .lateral:hover .perfil__datos, .app .lateral:has(:focus-visible) .perfil__datos,
+  .app .lateral:hover .tema-toggle__texto, .app .lateral:has(:focus-visible) .tema-toggle__texto,
+  .app .lateral:hover .tema-toggle__pista, .app .lateral:has(:focus-visible) .tema-toggle__pista { opacity: 1; }
+}
+@media (min-width: 901px) and (prefers-reduced-motion: reduce) {
+  .app .lateral, .app .menu__grupo, .app .lateral .logo__texto { transition: none; }
+}
