@@ -200,7 +200,17 @@ function mostrarLogin(mensaje) {
   aviso.textContent = mensaje || "";
   aviso.hidden = !mensaje;
   $("login-password").value = "";
+  mostrarContrasena(false);
   $("login-email").focus();
+}
+
+function mostrarContrasena(visible) {
+  // Botón "Mostrar / Ocultar" del campo de contraseña.
+  $("login-password").type = visible ? "text" : "password";
+  const boton = $("login-ver");
+  boton.textContent = visible ? "Ocultar" : "Mostrar";
+  boton.setAttribute("aria-pressed", String(visible));
+  boton.setAttribute("aria-label", visible ? "Ocultar contraseña" : "Mostrar contraseña");
 }
 
 function mostrarDashboard(sesion) {
@@ -715,6 +725,12 @@ function dibujarSaldos(cuentas) {
 /* ------------------------------------------------------------------ */
 /* Eventos                                                             */
 /* ------------------------------------------------------------------ */
+
+$("login-ver").addEventListener("click", (evento) => {
+  evento.preventDefault(); // no enfoca ni envía el formulario
+  mostrarContrasena($("login-password").type === "password");
+  $("login-password").focus();
+});
 
 $("form-login").addEventListener("submit", async (evento) => {
   evento.preventDefault();

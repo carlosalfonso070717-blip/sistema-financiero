@@ -13,46 +13,81 @@
 
   <!-- ===================== Inicio de sesión ===================== -->
   <main id="vista-login" class="login" hidden>
+    <!-- Panel institucional (solo en pantallas anchas) -->
     <section class="login__marca" aria-hidden="true">
-      <div class="logo logo--grande"><span class="logo__icono">S</span><span class="logo__texto">Ingresos</span></div>
-      <h2 class="login__lema">Tu empresa, en una sola pantalla.</h2>
-      <p class="login__sublema">Saldos, ingresos, egresos y cuentas en riesgo del período que elijas, calculados por el backend.</p>
-      <div class="login__decoracion">
-        <div class="burbuja burbuja--1"></div>
-        <div class="burbuja burbuja--2"></div>
-        <div class="tarjeta-demo">
-          <span class="tarjeta-demo__etiqueta">Saldo final</span>
-          <span class="tarjeta-demo__barra"></span>
-          <span class="tarjeta-demo__barra tarjeta-demo__barra--corta"></span>
-        </div>
+      <div class="logo logo--grande">
+        <span class="logo__icono">S</span>
+        <span class="logo__texto">Sistema General de Ingresos</span>
       </div>
+
+      <div class="login__mensaje">
+        <p class="login__antetitulo">Plataforma financiera empresarial</p>
+        <h2 class="login__lema">Control financiero claro, seguro y en un solo lugar.</h2>
+        <ul class="login__puntos">
+          <li>
+            <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+            <span><strong>Balances e indicadores</strong> calculados por el servidor para el período que elijas.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>
+            <span><strong>Gráficas diarias</strong> por cuenta y de toda la empresa.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+            <span><strong>Acceso por roles y permisos</strong>, con sesión protegida por token.</span>
+          </li>
+        </ul>
+      </div>
+
+      <p class="login__legal">© 2026 Sistema General de Ingresos · Uso interno</p>
     </section>
 
+    <!-- Formulario -->
     <section class="login__panel">
       <form id="form-login" class="login__card" novalidate>
-        <h1 class="login__titulo">Bienvenido de nuevo</h1>
-        <p class="login__ayuda">Inicia sesión con tu usuario de la empresa para ver el dashboard financiero.</p>
+        <div class="login__encabezado">
+          <div class="logo login__logo-movil" aria-hidden="true"><span class="logo__icono">S</span><span class="logo__texto">Sistema General de Ingresos</span></div>
+          <h1 class="login__titulo">Iniciar sesión</h1>
+          <p class="login__ayuda">Ingresa con tu cuenta de la empresa para acceder al panel.</p>
+        </div>
 
-        <label class="campo">
+        <label class="campo campo--login">
           <span>Correo electrónico</span>
-          <input id="login-email" type="email" autocomplete="username" placeholder="nombre@empresa.com" required>
+          <span class="campo__control">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+            <input id="login-email" type="email" autocomplete="username" placeholder="nombre@empresa.com" required>
+          </span>
         </label>
-        <label class="campo">
+
+        <label class="campo campo--login">
           <span>Contraseña</span>
-          <input id="login-password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+          <span class="campo__control">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <input id="login-password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required>
+            <button id="login-ver" class="campo__accion" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button>
+          </span>
         </label>
+
         <details class="login__extra">
-          <summary>¿Perteneces a más de una empresa?</summary>
-          <label class="campo">
+          <summary>¿Tu usuario pertenece a varias empresas?</summary>
+          <label class="campo campo--login">
             <span>ID de la empresa</span>
-            <input id="login-company" type="text" autocomplete="off" placeholder="Solo si tu usuario está en varias empresas">
+            <span class="campo__control">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M15 9h3a1 1 0 0 1 1 1v11M8 8h4M8 12h4M8 16h4"/></svg>
+              <input id="login-company" type="text" autocomplete="off" placeholder="Solo si tienes acceso a más de una">
+            </span>
           </label>
         </details>
 
         <p id="login-error" class="aviso aviso--error" role="alert" hidden></p>
-        <button id="login-boton" class="boton boton--primario boton--ancho" type="submit">Iniciar sesión</button>
-        <p class="login__pie">Sistema General de Ingresos · Acceso con token JWT</p>
+        <button id="login-boton" class="boton boton--primario boton--ancho boton--grande" type="submit">Iniciar sesión</button>
+
+        <p class="login__seguridad">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Acceso protegido con token. La sesión se cierra sola a los 30 minutos.
+        </p>
       </form>
+      <p class="login__pie">¿Problemas para entrar? Contacta al administrador de tu empresa.</p>
     </section>
   </main>
 
